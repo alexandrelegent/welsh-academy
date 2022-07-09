@@ -15,11 +15,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/OffsetParam'
         - $ref: '#/components/parameters/LengthParam'
-        - in: query
-          name: s
-          description: Search for an ingredient by name
-          required: false
-          example: ched
+        - $ref: '#/components/parameters/SearchParam'
       responses:
         200:
           description: Successfully fetch the list of ingredients in store
@@ -53,7 +49,7 @@ paths:
                   example: false
                   description: Is the ingredients gluten free
       responses:
-        200:
+        201:
           description: Ingredient successfully added
           content:
             'application/json':
@@ -79,15 +75,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Ingredient'
         404:
-          description: Ingredient does not exists
-          content:
-            'application/json':
-              schema:
-                $ref: '#/components/schemas/Mistake'
-              example:
-                error: NOT_FOUND
-                description: Resource does not exists
-                details: []
+          $ref: '#/components/responses/NotFound'
     delete:
       description: Delete an ingredient for the list. Only `CHEDDAR_LOVER` or `ADMIN` can delete an ingredients.
       tags:
@@ -97,8 +85,200 @@ paths:
       parameters:
         - $ref: '#/components/parameters/IDParam'
       responses:
-        200:
+        204:
           description: Ingredient successfully deleted
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+  '/recipes':
+    get:
+      description: List all recipes
+      tags:
+        - Recipes
+      parameters:
+        - $ref: '#/components/parameters/LengthParam'
+        - $ref: '#/components/parameters/OffsetParam'
+        - $ref: '#/components/parameters/SearchParam'
+        - in: query
+          name: ingredients
+          description: A column seperated list of ingredients id or name to filter on.
+          required: false
+          example: Cheddar,Bread Bun
+      responses:
+        200:
+          description: Successfully list all recipes.
+          content:
+            'application/json':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recipe'
+    post:
+      description: Add a recipe. Only `CHEDDAR_LOVER` or `ADMIN` can create recipies.
+      tags:
+        - Recipes
+      parameters:
+        - $ref: '#/components/parameters/IDParam'
+      security:
+        - Basic: []
+      requestBody:
+        content:
+          'application/json':
+            schema:
+              type: object
+              required:
+                - name
+                - ingredients
+              properties:
+                name:
+                  type: string
+                  example: Cheese Burger
+                description:
+                  type: string
+                  description: A really good burger, with cheese inside.
+                ingredients:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        201:
+          description: Recipe successfully created
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        400:
+          description: Bad request
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Mistake'
+              example:
+                error: BAD_REQUEST
+                description: Bad request
+                details:
+                  - error: RECIPES_WITHOUT_INGREDIENTS
+                    description: Try to create a recipe without ingredients
+                    field: ingredients
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+  '/recipes/:id':
+    get:
+      description: Get a recipe.
+      tags:
+        - Recipes
+      parameters:
+        - $ref: '#/components/parameters/IDParam'
+      responses:
+        200:
+          description: Successfully retrieve recipe
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        404:
+          $ref: '#/components/responses/NotFound'
+    put:
+      description: Update a recipe. Only `CHEDDAR_LOVER` or `ADMIN` can update a recipe.
+      tags:
+        - Recipes
+      parameters:
+        - $ref: '#/components/parameters/IDParam'
+      security:
+        - Basic: []
+      requestBody:
+        content:
+          'application/json':
+            schema:
+              type: object
+              properties:
+                description:
+                  type: string
+                ingredients:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        200:
+          description: Recipe successfully updated
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        400:
+          description: Bad request
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Mistake'
+              example:
+                error: BAD_REQUEST
+                description: Bad request
+                details:
+                  - error: RECIPES_WITHOUT_INGREDIENTS
+                    description: Try to create a recipe without ingredients
+                    field: ingredients
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+    delete:
+      description: Delete a recipe. Only `CHEDDAR_LOVER` and `ADMIN` can delete a recipe.
+      tags:
+        - Recipes
+      security:
+        - Basic: []
+      parameters:
+        - $ref: '#/components/parameters/IDParam'
+      responses:
+        204:
+          description: Recipe successfully deleted
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+  '/recipes/:id/star':
+    put:
+      description: Star the recipe for the current user.
+      tags:
+        - Recipes
+      security:
+        - Basic: []
+      parameters:
+        - $ref: '#/components/parameters/IDParam'
+      responses:
+        204:
+          description: Recipes successfully starred.
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+    delete:
+      description: Unstar the recipe for the current user.
+      tags:
+        - Recipes
+      security:
+        - Basic: []
+      parameters:
+        - $ref: '#/components/parameters/IDParam'
+      responses:
+        204:
+          description: Recipes successfully removed from starred.
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
   '/users':
     post:
       tags:
@@ -134,7 +314,7 @@ paths:
                     enum:
                       - ADMIN
       responses:
-        200:
+        201:
           description: User successfully created
           content:
             'application/json':
@@ -173,15 +353,7 @@ paths:
         403:
           $ref: '#/components/responses/Forbidden'
         404:
-          description: User does not exists
-          content:
-            'application/json':
-              schema:
-                $ref: '#/components/schemas/Mistake'
-              example:
-                error: NOT_FOUND
-                description: Resource does not exists
-                details: []
+          $ref: '#/components/responses/NotFound'
     put:
       description: |
         Endpoint to update information about a user (mainly password). If you don't have the `ADMIN` role, you only can
@@ -223,15 +395,7 @@ paths:
         403:
           $ref: '#/components/responses/Forbidden'
         404:
-          description: User does not exists
-          content:
-            'application/json':
-              schema:
-                $ref: '#/components/schemas/Mistake'
-              example:
-                error: NOT_FOUND
-                description: Resource does not exists
-                details: []
+          $ref: '#/components/responses/NotFound'
     delete:
       description: |
         Delete an user. Only `ADMIN` user can delete a user. Deletion is `soft`, the user is locked out, 
@@ -243,26 +407,50 @@ paths:
       parameters:
         - $ref: '#/components/parameters/IDParam'
       responses:
-        200:
+        204:
           description: User successfully deleted
-          content:
-            'application/json':
-              schema:
-                $ref: '#/components/schemas/User'
         401:
           $ref: '#/components/responses/Unauthorized'
         403:
           $ref: '#/components/responses/Forbidden'
         404:
-          description: User does not exists
+          $ref: '#/components/responses/NotFound'
+  '/users/:id/recipes':
+    get:
+      description: Get all recipes created by this user.
+      tags:
+        - Users
+      parameters:
+        - $ref: '#/components/parameters/IDParam'
+      responses:
+        200:
+          description: Successfully fetched all user's recipes
           content:
             'application/json':
               schema:
-                $ref: '#/components/schemas/Mistake'
-              example:
-                error: NOT_FOUND
-                description: Resource does not exists
-                details: []
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recipe'
+        404:
+          $ref: '#/components/responses/NotFound'
+  '/users/:id/starred':
+    get:
+      description: Get all recipes starred by this user.
+      tags:
+        - Users
+      parameters:
+        - $ref: '#/components/parameters/IDParam'
+      responses:
+        200:
+          description: Successfully fetched all user's starred recipes
+          content:
+            'application/json':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recipe'
+        404:
+          $ref: '#/components/responses/NotFound'
 components:
   parameters:
     IDParam:
@@ -281,6 +469,12 @@ components:
       name: length
       example: 10
       description: Page length to fetch. Default to 10, max to 100
+    SearchParam:
+      in: query
+      name: s
+      description: Search for a term.
+      required: false
+      example: ched
   securitySchemes:
     Basic:
       type: http
@@ -305,6 +499,16 @@ components:
           example:
             error: FORBIDDEN
             description: You are not allowed to accessed this resource
+            details: []
+    NotFound:
+      description: Resource could not be found
+      content:
+        'application/json':
+          schema:
+            $ref: '#/components/schemas/Mistake'
+          example:
+            error: NOT_FOUND
+            description: Resource could not be found
             details: []
   schemas:
     Mistake:
@@ -368,7 +572,7 @@ components:
           format: uuid
           description: Creator user id
           example: da037bf0-da7e-44a5-bd14-e0658b5c3692
-    Recipes:
+    Recipe:
       type: object
       properties:
         id:
@@ -378,6 +582,9 @@ components:
         name:
           type: string
           example: Cheese Burger
+        description:
+          type: string
+          example: A really good burger, with cheese inside
         ingredients:
           type: array
           items:
