@@ -1,0 +1,414 @@
+openapi: 3.0.3
+info:
+  title: Welsh Academy
+  description: The one place for cheddar lovers.
+  version: 1.0.0
+  contact:
+    name: Alexandre Legent
+    email: alexandrelegent@gmail.com
+paths:
+  '/ingredients':
+    get:
+      description: List all ingredients available in store
+      tags:
+        - Ingredients
+      parameters:
+        - $ref: '#/components/parameters/OffsetParam'
+        - $ref: '#/components/parameters/LengthParam'
+        - in: query
+          name: s
+          description: Search for an ingredient by name
+          required: false
+          example: ched
+      responses:
+        200:
+          description: Successfully fetch the list of ingredients in store
+          content:
+            'application/json':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ingredient'
+    post:
+      description: Create a new ingredient. Only `CHEDDAR_LOVER` or `ADMIN` can create a new ingredients.
+      tags:
+        - Ingredients
+      security:
+        - Basic: []
+      requestBody:
+        content:
+          'application/json':
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  example: Bread Bun
+                  description: Name of the ingredient to add
+                gluten_free:
+                  type: string
+                  default: false
+                  example: false
+                  description: Is the ingredients gluten free
+      responses:
+        200:
+          description: Ingredient successfully added
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Ingredient'
+              example:
+                id: 80456f25-7e29-4236-b298-1c923823b428
+                name: Bread Bun
+                gluten_free: false
+                created_by: da037bf0-da7e-44a5-bd14-e0658b5c3692
+  '/ingredients/:id':
+    get:
+      description: Get a single ingredient
+      tags:
+        - Ingredients
+      parameters:
+        - $ref: '#/components/parameters/IDParam'
+      responses:
+        200:
+          description: Ingredient successfully retrieved
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Ingredient'
+        404:
+          description: Ingredient does not exists
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Mistake'
+              example:
+                error: NOT_FOUND
+                description: Resource does not exists
+                details: []
+    delete:
+      description: Delete an ingredient for the list. Only `CHEDDAR_LOVER` or `ADMIN` can delete an ingredients.
+      tags:
+        - Ingredients
+      security:
+        - Basic: []
+      parameters:
+        - $ref: '#/components/parameters/IDParam'
+      responses:
+        200:
+          description: Ingredient successfully deleted
+  '/users':
+    post:
+      tags:
+        - Users
+      description: Create a new user. This function is only allowed to user who have the `ADMIN` role.
+      security:
+        - Basic: []
+      requestBody:
+        content:
+          'application/json':
+            schema:
+              type: object
+              required:
+                - username
+                - password
+              properties:
+                username:
+                  type: string
+                  description: Username of the new user
+                  example: alegent
+                password:
+                  type: string
+                  description: |
+                    Password of the user. You shall noticed that no password confirmation is asked, assuming that this 
+                    is the frontend role to verify that this one is valid in the first place.
+                  example: mySuperSecretPassw0rd
+                roles:
+                  type: array
+                  description: Role to assign to the new user
+                  items:
+                    type: string
+                    example: ADMIN
+                    enum:
+                      - ADMIN
+      responses:
+        200:
+          description: User successfully created
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/User'
+        400:
+          description: Bad request
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Mistake'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+  '/users/:id':
+    get:
+      description: |
+        Fetch information about a User. If you don't have the `ADMIN` role, you only can fetch information about
+        yourself.
+      tags:
+        - Users
+      security:
+        - Basic: []
+      parameters:
+        - $ref: '#/components/parameters/IDParam'
+      responses:
+        200:
+          description: User successfully fetched
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/User'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          description: User does not exists
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Mistake'
+              example:
+                error: NOT_FOUND
+                description: Resource does not exists
+                details: []
+    put:
+      description: |
+        Endpoint to update information about a user (mainly password). If you don't have the `ADMIN` role, you only can
+        update your own information.
+      tags:
+        - Users
+      security:
+        - Basic: []
+      parameters:
+        - $ref: '#/components/parameters/IDParam'
+      requestBody:
+        content:
+          'application/json':
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  example: anotherSuperSecretPasswd
+                roles:
+                  type: array
+                  example: CHEDDARS_LOVER
+                  description: Roles can only be attributed by `ADMIN` users.
+      responses:
+        200:
+          description: User successfully updated
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/User'
+        400:
+          description: Bad request
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Mistake'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          description: User does not exists
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Mistake'
+              example:
+                error: NOT_FOUND
+                description: Resource does not exists
+                details: []
+    delete:
+      description: |
+        Delete an user. Only `ADMIN` user can delete a user. Deletion is `soft`, the user is locked out, 
+        but it's entry in database persists for conservation reason.
+      tags:
+        - Users
+      security:
+        - Basic: []
+      parameters:
+        - $ref: '#/components/parameters/IDParam'
+      responses:
+        200:
+          description: User successfully deleted
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/User'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          description: User does not exists
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Mistake'
+              example:
+                error: NOT_FOUND
+                description: Resource does not exists
+                details: []
+components:
+  parameters:
+    IDParam:
+      in: path
+      name: id
+      required: true
+      example: da037bf0-da7e-44a5-bd14-e0658b5c3692
+    OffsetParam:
+      in: query
+      name: offset
+      required: false
+      example: 1
+      description: Page offset to fetch. Default to 1.
+    LengthParam:
+      in: query
+      name: length
+      example: 10
+      description: Page length to fetch. Default to 10, max to 100
+  securitySchemes:
+    Basic:
+      type: http
+      scheme: basic
+  responses:
+    Unauthorized:
+      description: User is not connected
+      content:
+        'application/json':
+          schema:
+            $ref: '#/components/schemas/Mistake'
+          example:
+            error: UNAUTHORIZED
+            description: Resource required an authorized user.
+            details: []
+    Forbidden:
+      description: User is not allowed to use this resource
+      content:
+        'application/json':
+          schema:
+            $ref: '#/components/schemas/Mistake'
+          example:
+            error: FORBIDDEN
+            description: You are not allowed to accessed this resource
+            details: []
+  schemas:
+    Mistake:
+      type: object
+      required:
+        - error
+        - description
+        - details
+      properties:
+        error:
+          type: string
+          description: Coded type of the http error
+          example: 'BAD_REQUEST'
+          enum:
+            - BAD_REQUEST
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - INTERNAL_SERVER_ERROR
+        description:
+          type: string
+          description: Human friendly description of the error
+          example: "Bad request"
+        details:
+          type: array
+          description: An optional list of elements in error (useful for explaining which field is in error for example)
+          items:
+            type: object
+            required:
+              - error
+              - description
+            properties:
+              error:
+                type: string
+                description: Unique error identifier (useful for localisation for example)
+                example: USERNAME_ALREADY_EXISTS
+              description:
+                type: string
+                description: Human friendly description of the error
+                example: This username already exists. Please select another one.
+              field:
+                type: string
+                description: In case it a field that is poorly formatted or misused, it will be specified here
+                example: username
+    Ingredient:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 4ec049ea-e55b-4ccc-95a8-afc40f1554ab
+        name:
+          type: string
+          required: true
+          example: Cheddar
+        gluten_free:
+          type: string
+          required: true
+          example: true
+        created_by:
+          type: string
+          format: uuid
+          description: Creator user id
+          example: da037bf0-da7e-44a5-bd14-e0658b5c3692
+    Recipes:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 9a636663-369d-47d4-93c8-bd34046584c7
+        name:
+          type: string
+          example: Cheese Burger
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ingredient'
+        gluten_free:
+          type: boolean
+          example: false
+          description: A recipe can only be gluten free if all it's composing ingredients are gluten free.
+        created_by:
+          type: string
+          format: uuid
+          example: 9a636663-369d-47d4-93c8-bd34046584c7
+    User:
+      type: object
+      required:
+        - id
+        - username
+        - roles
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: da037bf0-da7e-44a5-bd14-e0658b5c3692
+        username:
+          type: string
+          example: alegent
+        roles:
+          type: array
+          items:
+            type: string
+            example: 'ADMIN'
+            enum:
+              - ADMIN
+              - CHEDDAR_LOVER
