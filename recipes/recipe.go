@@ -19,7 +19,6 @@ type Recipe struct {
 	CreatedBy   uuid.UUID
 }
 
-// IsGlutenFree method    
 func (self *Recipe) IsGlutenFree() bool {
 	for _, ingredient := range self.Ingredients {
 		if !ingredient.IsGlutenFree {

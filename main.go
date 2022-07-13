@@ -8,8 +8,15 @@ import (
 	"gitlab.com/alegent/welsh-academy/ingredients"
 	"gitlab.com/alegent/welsh-academy/recipes"
 	"gitlab.com/alegent/welsh-academy/users"
+	"gitlab.com/alegent/welsh-academy/utils"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+)
+
+const (
+	HashPass = 100
+    // todo: potentially, make configurable
+	HashSalt = "mysupersalt"
 )
 
 func main() {
@@ -20,7 +27,7 @@ func main() {
 	}
 
 	db.AutoMigrate(&users.User{}, &ingredients.Ingredient{}, &recipes.Recipe{})
-    log.Println("debugging without go dap")
+	log.Println("debugging without go dap")
 	seed(db)
 }
 
@@ -31,28 +38,28 @@ func seed(db *gorm.DB) {
 		UpdatedAt: time.Now(),
 		DeletedAt: gorm.DeletedAt{},
 		Username:  "alegent",
-		Password:  "Password",
+		Password:  utils.MultipassHash(HashSalt + "passwd", HashPass),
 		Role:      users.Admin,
 	}
 
 	ingredients := []ingredients.Ingredient{
 		{
-			ID:         uuid.New(),
-			CreatedAt:  time.Now(),
-			UpdatedAt:  time.Now(),
-			DeletedAt:  gorm.DeletedAt{},
-			Name:       "Cheddar",
+			ID:           uuid.New(),
+			CreatedAt:    time.Now(),
+			UpdatedAt:    time.Now(),
+			DeletedAt:    gorm.DeletedAt{},
+			Name:         "Cheddar",
 			IsGlutenFree: true,
-			CreatedBy:  user.ID,
+			CreatedBy:    user.ID,
 		},
 		{
-			ID:         uuid.New(),
-			CreatedAt:  time.Now(),
-			UpdatedAt:  time.Now(),
-			DeletedAt:  gorm.DeletedAt{},
-			Name:       "Bread Bun",
+			ID:           uuid.New(),
+			CreatedAt:    time.Now(),
+			UpdatedAt:    time.Now(),
+			DeletedAt:    gorm.DeletedAt{},
+			Name:         "Bread Bun",
 			IsGlutenFree: false,
-			CreatedBy:  user.ID,
+			CreatedBy:    user.ID,
 		},
 	}
 
