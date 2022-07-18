@@ -5,16 +5,17 @@ import (
 
 	"gitlab.com/alegent/welsh-academy/ingredients"
 	"gitlab.com/alegent/welsh-academy/recipes"
+	"gitlab.com/alegent/welsh-academy/utils"
 )
 
 func TestIsGlutenFree(t *testing.T) {
-	testCases := []struct {
+	tcs := []struct {
 		name     string
 		recipe   recipes.Recipe
 		expected bool
 	}{
 		{
-			name: "ShouldBeGlutenFree",
+			name: "should be gluten free",
 			recipe: recipes.Recipe{
 				Ingredients: []ingredients.Ingredient{
 					{IsGlutenFree: true},
@@ -24,7 +25,7 @@ func TestIsGlutenFree(t *testing.T) {
 			expected: true,
 		},
 		{
-			name: "ShouldNotBeGlutenFree",
+			name: "should not be gluten free",
 			recipe: recipes.Recipe{
 				Ingredients: []ingredients.Ingredient{
 					{IsGlutenFree: false},
@@ -34,7 +35,7 @@ func TestIsGlutenFree(t *testing.T) {
 			expected: false,
 		},
 		{
-			name: "ShouldNotBeGlutenFreeWithAtLeastOneNotGlutenFree",
+			name: "should not be gluten free with at least one not gluten free",
 			recipe: recipes.Recipe{
 				Ingredients: []ingredients.Ingredient{
 					{IsGlutenFree: true},
@@ -47,12 +48,9 @@ func TestIsGlutenFree(t *testing.T) {
 		},
 	}
 
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			isGlutenFree := testCase.recipe.IsGlutenFree()
-			if isGlutenFree != testCase.expected {
-				t.Fail()
-			}
+	for _, tc := range tcs {
+		t.Run(tc.name, func(t *testing.T) {
+            utils.AssertEq(t, tc.expected, tc.recipe.IsGlutenFree())
 		})
 	}
 }
