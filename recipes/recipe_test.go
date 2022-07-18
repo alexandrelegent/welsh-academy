@@ -1,20 +1,21 @@
-package recipes
+package recipes_test
 
 import (
 	"testing"
 
 	"gitlab.com/alegent/welsh-academy/ingredients"
+	"gitlab.com/alegent/welsh-academy/recipes"
 )
 
 func TestIsGlutenFree(t *testing.T) {
 	testCases := []struct {
 		name     string
-		recipe   Recipe
+		recipe   recipes.Recipe
 		expected bool
 	}{
 		{
 			name: "ShouldBeGlutenFree",
-			recipe: Recipe{
+			recipe: recipes.Recipe{
 				Ingredients: []ingredients.Ingredient{
 					{IsGlutenFree: true},
 					{IsGlutenFree: true},
@@ -24,7 +25,7 @@ func TestIsGlutenFree(t *testing.T) {
 		},
 		{
 			name: "ShouldNotBeGlutenFree",
-			recipe: Recipe{
+			recipe: recipes.Recipe{
 				Ingredients: []ingredients.Ingredient{
 					{IsGlutenFree: false},
 					{IsGlutenFree: false},
@@ -34,7 +35,7 @@ func TestIsGlutenFree(t *testing.T) {
 		},
 		{
 			name: "ShouldNotBeGlutenFreeWithAtLeastOneNotGlutenFree",
-			recipe: Recipe{
+			recipe: recipes.Recipe{
 				Ingredients: []ingredients.Ingredient{
 					{IsGlutenFree: true},
 					{IsGlutenFree: true},

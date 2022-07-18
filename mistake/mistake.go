@@ -3,8 +3,6 @@ package mistake
 import (
 	"log"
 	"net/http"
-
-	"gitlab.com/alegent/welsh-academy/utils"
 )
 
 type Mistake struct {
@@ -29,33 +27,37 @@ const (
 )
 
 func New(status int, details ...MistakeDetail) (mistake *Mistake) {
+	if details == nil {
+		details = []MistakeDetail{}
+	}
+
 	switch status {
 	case http.StatusBadRequest:
 		mistake = &Mistake{
 			Error:       BadRequest,
 			Description: "Request data is invalid",
-			Details:     utils.DefaultSlice(details),
+			Details:     details,
 		}
 	case http.StatusUnauthorized:
 		mistake = &Mistake{
 			Error:       Unauthorized,
 			Description: "Resource required an authorized user",
-			Details:     utils.DefaultSlice(details),
+			Details:     details,
 		}
 	case http.StatusForbidden:
 		mistake = &Mistake{
 			Error:       Forbidden,
 			Description: "Resource is forbidden",
-			Details:     utils.DefaultSlice(details),
+			Details:     details,
 		}
 	case http.StatusInternalServerError:
 		mistake = &Mistake{
 			Error:       Forbidden,
 			Description: "Internal Server Error",
-			Details:     utils.DefaultSlice(details),
+			Details:     details,
 		}
-    default:
-        panic("mistake is not defined for this status code")
+	default:
+		log.Fatalln("mistake is not defined for this status code")
 	}
 
 	return mistake
