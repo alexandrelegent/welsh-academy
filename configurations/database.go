@@ -26,9 +26,9 @@ func WelshDatabase() *gorm.DB {
 
 // Simple method to add some dummy data in the db
 func seed(db *gorm.DB) {
-	newUser := func(username, password string, role users.Role) users.User {
+	newUser := func(id, username, password string, role users.Role) users.User {
 		return users.User{
-			ID:        uuid.New(),
+			ID:        uuid.MustParse(id),
 			CreatedAt: time.Now(),
 			UpdatedAt: time.Now(),
 			DeletedAt: gorm.DeletedAt{},
@@ -38,11 +38,11 @@ func seed(db *gorm.DB) {
 		}
 	}
 
-	admin := newUser(AdminUsername, Password, users.Admin)
+	admin := newUser(AdminID, AdminUsername, Password, users.Admin)
 
 	db.Create(admin)
-	db.Create(newUser(CheddarLoverUsername, Password, users.CheddarLover))
-	db.Create(newUser(BasicUsername, Password, users.Basic))
+	db.Create(newUser(CheddarLoverID, CheddarLoverUsername, Password, users.CheddarLover))
+	db.Create(newUser(BasicID, BasicUsername, Password, users.Basic))
 
 	ingredients := []ingredients.Ingredient{
 		{

@@ -8,5 +8,10 @@ const (
 	AdminUsername        = "admin"
 	CheddarLoverUsername = "cheddar_lover"
 	BasicUsername        = "basic"
+
+    AdminID = "0ceb3436-e738-498e-91d2-9e7abe62d87a"
+    CheddarLoverID = "7ba013b5-5b92-4d6c-95cd-9ca266be709c"
+    BasicID = "7b20534d-cfa3-4f44-921f-22c5c1946250"
+
 	Password             = "password"
 )

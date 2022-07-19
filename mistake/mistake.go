@@ -23,6 +23,7 @@ const (
 	BadRequest          MistakeError = "BAD_REQUEST"
 	Unauthorized        MistakeError = "UNAUTHORIZED"
 	Forbidden           MistakeError = "FORBIDDEN"
+	NotFound            MistakeError = "NOT_FOUND"
 	InternalServerError MistakeError = "INTERNAL_SERVER_ERROR"
 )
 
@@ -50,9 +51,15 @@ func New(status int, details ...MistakeDetail) (mistake *Mistake) {
 			Description: "Resource is forbidden",
 			Details:     details,
 		}
+	case http.StatusNotFound:
+		mistake = &Mistake{
+			Error:       NotFound,
+			Description: "Resource does not exists",
+			Details:     details,
+		}
 	case http.StatusInternalServerError:
 		mistake = &Mistake{
-			Error:       Forbidden,
+			Error:       InternalServerError,
 			Description: "Internal Server Error",
 			Details:     details,
 		}
