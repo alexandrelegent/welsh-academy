@@ -307,9 +307,6 @@ func TestUpdateUser(t *testing.T) {
     defer sqlitedb.Close()
 	server := configurations.WelshServer()
 
-	pass := utils.MultipassHash(configurations.HashSalt+"update", configurations.HashPass)
-	fmt.Println(pass)
-
 	tcs := []struct {
 		name     string
 		status   int
