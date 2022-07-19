@@ -21,10 +21,10 @@ const (
 )
 
 func TestGetUser(t *testing.T) {
-	db := configurations.WelshDatabase()
-    sqlitedb, _ := db.DB()
-    defer sqlitedb.Close()
 	server := configurations.WelshServer()
+	db := configurations.WelshDatabase()
+	sqlitedb, _ := db.DB()
+	defer sqlitedb.Close()
 
 	tcs := []struct {
 		name     string
@@ -136,10 +136,10 @@ func TestGetUser(t *testing.T) {
 }
 
 func TestNewUser(t *testing.T) {
-	db := configurations.WelshDatabase()
-    sqlitedb, _ := db.DB()
-    defer sqlitedb.Close()
 	server := configurations.WelshServer()
+	db := configurations.WelshDatabase()
+	sqlitedb, _ := db.DB()
+	defer sqlitedb.Close()
 
 	tcs := []struct {
 		name     string
@@ -212,7 +212,6 @@ func TestNewUser(t *testing.T) {
 			mistake: *mistake.New(http.StatusBadRequest, mistake.MistakeDetail{
 				Error:       "INVALID_USERNAME",
 				Description: "username should not be empty or invalid",
-				// seems weird, but it's the only trick I know to "inline" a constant ref
 				Field: func() *string {
 					field := "username"
 					return &field
@@ -302,10 +301,10 @@ func TestNewUser(t *testing.T) {
 }
 
 func TestUpdateUser(t *testing.T) {
-	db := configurations.WelshDatabase()
-    sqlitedb, _ := db.DB()
-    defer sqlitedb.Close()
 	server := configurations.WelshServer()
+	db := configurations.WelshDatabase()
+	sqlitedb, _ := db.DB()
+	defer sqlitedb.Close()
 
 	tcs := []struct {
 		name     string
@@ -424,6 +423,85 @@ func TestUpdateUser(t *testing.T) {
 				utils.AssertNoError(t, result.Error)
 				assertUser(t, tc.expected, user)
 
+				return
+			}
+
+			var response mistake.Mistake
+			err = json.Unmarshal(res.Body.Bytes(), &response)
+			mistake.AssertMistake(t, tc.mistake, response)
+		})
+	}
+}
+
+func TestDeleteUser(t *testing.T) {
+	server := configurations.WelshServer()
+	db := configurations.WelshDatabase()
+	sqlitedb, _ := db.DB()
+	defer sqlitedb.Close()
+
+	tcs := []struct {
+		name     string
+		status   int
+		username string
+		id       string
+		mistake  mistake.Mistake
+	}{
+		{
+			name:     "should delete an user",
+			status:   http.StatusNoContent,
+			username: configurations.AdminUsername,
+			id:       configurations.BasicID,
+		},
+		{
+			name:     "should return an unauthorized mistake (no auth)",
+			status:   http.StatusUnauthorized,
+			id:       configurations.BasicID,
+			username: "",
+			mistake:  *mistake.New(http.StatusUnauthorized),
+		},
+		{
+			name:     "should return an unauthorized mistake (bad auth)",
+			status:   http.StatusUnauthorized,
+			id:       configurations.BasicID,
+			username: "some_unknown",
+			mistake:  *mistake.New(http.StatusUnauthorized),
+		},
+		{
+			name:     "should return a forbidden mistake (non admin user)",
+			status:   http.StatusForbidden,
+			username: configurations.BasicUsername,
+			id:       configurations.CheddarLoverID,
+			mistake:  *mistake.New(http.StatusForbidden),
+		},
+		{
+			name:     "should return a not found mistake",
+			status:   http.StatusNotFound,
+			username: configurations.AdminUsername,
+			id:       uuid.NewString(),
+			mistake:  *mistake.New(http.StatusNotFound),
+		},
+	}
+
+	for _, tc := range tcs {
+		t.Run(tc.name, func(t *testing.T) {
+			endpoint := fmt.Sprintf("/users/%s", tc.id)
+			req, err := http.NewRequest(http.MethodPut, endpoint, nil)
+			utils.AssertNoError(t, err)
+
+			if tc.username != "" {
+				req.SetBasicAuth(tc.username, configurations.Password)
+			}
+
+			res := httptest.NewRecorder()
+			server.ServeHTTP(res, req)
+
+			status := res.Result().StatusCode
+			utils.AssertEq(t, tc.status, status)
+
+			if tc.status == http.StatusNoContent {
+				var user users.User
+				result := db.Unscoped().First(&user, tc.id)
+				utils.AssertNoError(t, result.Error)
 				return
 			}
 
