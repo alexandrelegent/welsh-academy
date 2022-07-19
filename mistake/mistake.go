@@ -76,15 +76,19 @@ func New(status int, details ...MistakeDetail) (mistake *Mistake) {
 // This is a test function, that probably shouldn't be here
 // However, I have some trouble to import it when it was in the package `mistake_test`,
 // but I don't want to lost a lot of time on this, so here we are.
-// todo find the correct detail to test (because details can be out of order)
 func AssertMistake(t *testing.T, expected, actual Mistake) {
 	utils.AssertEq(t, &expected.Error, &actual.Error)
 	utils.AssertEq(t, &expected.Description, &actual.Description)
 	utils.AssertEq(t, len(expected.Details), len(actual.Details))
 
-	for i := range expected.Details {
-		utils.AssertEq(t, &expected.Details[i].Error, &actual.Details[i].Error)
-		utils.AssertEq(t, &expected.Details[i].Description, &actual.Details[i].Description)
-		utils.AssertEq(t, &expected.Details[i].Field, &actual.Details[i].Field)
+	for _, ex := range expected.Details {
+        ac := utils.First(actual.Details, func (detail MistakeDetail) bool {
+            return detail.Error == ex.Error
+        })
+
+        utils.AssertNotNull(t, ac)
+		utils.AssertEq(t, ex.Error, ac.Error)
+		utils.AssertEq(t, ex.Description, ac.Description)
+		utils.AssertEq(t, ex.Field, ac.Field)
 	}
 }

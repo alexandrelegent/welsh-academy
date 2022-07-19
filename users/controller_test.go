@@ -22,6 +22,8 @@ const (
 
 func TestGetUser(t *testing.T) {
 	db := configurations.WelshDatabase()
+    sqlitedb, _ := db.DB()
+    defer sqlitedb.Close()
 	server := configurations.WelshServer()
 
 	tcs := []struct {
@@ -98,7 +100,8 @@ func TestGetUser(t *testing.T) {
 
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
-			req, err := http.NewRequest(http.MethodGet, "/users", nil)
+			endpoint := fmt.Sprintf("/users/%s", tc.id)
+			req, err := http.NewRequest(http.MethodGet, endpoint, nil)
 			utils.AssertNoError(t, err)
 
 			if tc.username != "" {
@@ -111,7 +114,6 @@ func TestGetUser(t *testing.T) {
 			status := res.Result().StatusCode
 			utils.AssertEq(t, tc.status, status)
 
-			// validating response
 			if tc.status == http.StatusOK {
 				var response users.UserResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
@@ -126,7 +128,6 @@ func TestGetUser(t *testing.T) {
 				return
 			}
 
-			// validating response
 			var response mistake.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			mistake.AssertMistake(t, tc.mistake, response)
@@ -136,6 +137,8 @@ func TestGetUser(t *testing.T) {
 
 func TestNewUser(t *testing.T) {
 	db := configurations.WelshDatabase()
+    sqlitedb, _ := db.DB()
+    defer sqlitedb.Close()
 	server := configurations.WelshServer()
 
 	tcs := []struct {
@@ -300,6 +303,8 @@ func TestNewUser(t *testing.T) {
 
 func TestUpdateUser(t *testing.T) {
 	db := configurations.WelshDatabase()
+    sqlitedb, _ := db.DB()
+    defer sqlitedb.Close()
 	server := configurations.WelshServer()
 
 	pass := utils.MultipassHash(configurations.HashSalt+"update", configurations.HashPass)
@@ -318,7 +323,7 @@ func TestUpdateUser(t *testing.T) {
 			name:     "should update is own password",
 			status:   http.StatusCreated,
 			username: configurations.BasicUsername,
-            id: configurations.BasicID,
+			id:       configurations.BasicID,
 			request: users.UpdateUserRequest{
 				Password: func() *string {
 					password := "update"
@@ -335,7 +340,7 @@ func TestUpdateUser(t *testing.T) {
 			name:     "should update another user password and role",
 			status:   http.StatusCreated,
 			username: configurations.AdminUsername,
-            id: configurations.BasicID,
+			id:       configurations.BasicID,
 			request: users.UpdateUserRequest{
 				Password: func() *string {
 					password := "update"
@@ -355,12 +360,14 @@ func TestUpdateUser(t *testing.T) {
 		{
 			name:     "should return an unauthorized mistake (no auth)",
 			status:   http.StatusUnauthorized,
+			id:       configurations.BasicID,
 			username: "",
 			mistake:  *mistake.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return an unauthorized mistake (bad auth)",
 			status:   http.StatusUnauthorized,
+			id:       configurations.BasicID,
 			username: "some_unknown",
 			mistake:  *mistake.New(http.StatusUnauthorized),
 		},
@@ -368,24 +375,24 @@ func TestUpdateUser(t *testing.T) {
 			name:     "should return a forbidden mistake (non admin user)",
 			status:   http.StatusForbidden,
 			username: configurations.BasicUsername,
-            id: configurations.CheddarLoverUsername,
-			request:  users.UpdateUserRequest{
-				Password: func () *string {
-                    password := "update"
-                    return &password
-                }(),
-				Role:     func () *users.Role {
-                    role := users.Basic
-                    return &role
-                }(),
+			id:       configurations.CheddarLoverID,
+			request: users.UpdateUserRequest{
+				Password: func() *string {
+					password := "update"
+					return &password
+				}(),
+				Role: func() *users.Role {
+					role := users.Basic
+					return &role
+				}(),
 			},
-			mistake:  *mistake.New(http.StatusForbidden),
+			mistake: *mistake.New(http.StatusForbidden),
 		},
 		{
 			name:     "should return a not found mistake",
 			status:   http.StatusNotFound,
 			username: configurations.AdminUsername,
-            id: uuid.NewString(),
+			id:       uuid.NewString(),
 			mistake:  *mistake.New(http.StatusNotFound),
 		},
 	}
@@ -395,7 +402,8 @@ func TestUpdateUser(t *testing.T) {
 			body, err := json.Marshal(tc.request)
 			utils.AssertNoError(t, err)
 
-			req, err := http.NewRequest(http.MethodPut, "/users", bytes.NewBuffer(body))
+			endpoint := fmt.Sprintf("/users/%s", tc.id)
+			req, err := http.NewRequest(http.MethodPut, endpoint, bytes.NewBuffer(body))
 			utils.AssertNoError(t, err)
 
 			if tc.username != "" {
