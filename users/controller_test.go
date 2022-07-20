@@ -39,28 +39,14 @@ func TestGetUser(t *testing.T) {
 			status:   http.StatusOK,
 			username: configurations.BasicUser.Username,
 			id:       configurations.BasicUser.ID.String(),
-			expected: func() users.User {
-				return users.User{
-					ID:       uuid.MustParse(configurations.BasicUser.ID.String()),
-					Username: configurations.BasicUser.Username,
-					Password: HashPassword,
-					Role:     users.Basic,
-				}
-			}(),
+			expected: configurations.BasicUser,
 		},
 		{
 			name:     "should retrieve any user",
 			status:   http.StatusOK,
 			username: configurations.AdminUser.Username,
 			id:       configurations.BasicUser.ID.String(),
-			expected: func() users.User {
-				return users.User{
-					ID:       uuid.MustParse(configurations.BasicUser.ID.String()),
-					Username: configurations.BasicUser.Username,
-					Password: HashPassword,
-					Role:     users.CheddarLover,
-				}
-			}(),
+			expected: configurations.CheddarLoverUser,
 		},
 		{
 			name:    "should return an unauthorized mistake",
@@ -277,7 +263,6 @@ func TestNewUser(t *testing.T) {
 			status := res.Result().StatusCode
 			utils.AssertEq(t, tc.status, status)
 
-			// validating response
 			if tc.status == http.StatusCreated {
 				var response users.UserResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
@@ -292,7 +277,6 @@ func TestNewUser(t *testing.T) {
 				return
 			}
 
-			// validating response
 			var response mistake.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			mistake.AssertMistake(t, tc.mistake, response)
@@ -372,16 +356,6 @@ func TestUpdateUser(t *testing.T) {
 			status:   http.StatusForbidden,
 			username: configurations.BasicUser.Username,
 			id:       configurations.CheddarLoverUser.ID.String(),
-			request: users.UpdateUserRequest{
-				Password: func() *string {
-					password := "update"
-					return &password
-				}(),
-				Role: func() *users.Role {
-					role := users.Basic
-					return &role
-				}(),
-			},
 			mistake: *mistake.New(http.StatusForbidden),
 		},
 		{
@@ -456,7 +430,6 @@ func TestDeleteUser(t *testing.T) {
 			name:     "should return an unauthorized mistake (no auth)",
 			status:   http.StatusUnauthorized,
 			id:       configurations.BasicUser.ID.String(),
-			username: "",
 			mistake:  *mistake.New(http.StatusUnauthorized),
 		},
 		{

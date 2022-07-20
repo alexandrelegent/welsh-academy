@@ -8,7 +8,7 @@ import (
 )
 
 type Ingredient struct {
-	ID           uuid.UUID `gorm:"primaryKey"`
+	ID           uuid.UUID      `gorm:"primaryKey"`
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 	DeletedAt    gorm.DeletedAt `gorm:"index"`
