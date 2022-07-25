@@ -70,6 +70,26 @@ var BreadBunIngredient = ingredients.Ingredient{
 	CreatedBy:    CheddarLoverUser.ID,
 }
 
+var SteakIngredient = ingredients.Ingredient{
+	ID:           uuid.New(),
+	CreatedAt:    time.Now(),
+	UpdatedAt:    time.Now(),
+	DeletedAt:    gorm.DeletedAt{},
+	Name:         "Steak",
+	IsGlutenFree: true,
+	CreatedBy:    CheddarLoverUser.ID,
+}
+
+var FriesIngredient = ingredients.Ingredient{
+	ID:           uuid.New(),
+	CreatedAt:    time.Now(),
+	UpdatedAt:    time.Now(),
+	DeletedAt:    gorm.DeletedAt{},
+	Name:         "Fries",
+	IsGlutenFree: false,
+	CreatedBy:    CheddarLoverUser.ID,
+}
+
 var CheeseBurgerRecipies = recipes.Recipe{
 	ID:        uuid.New(),
 	CreatedAt: time.Now(),
