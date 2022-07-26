@@ -7,6 +7,7 @@
 * Every endpoint that's needed authentication is done through `Basic`, because implementing an OAuth scheme is beyond the scope of this project.
 * Only `CHEDDAR_LOVER` can add, update or delete ingredients and recipes because it is what I understand of the subject.
 * I didn't see any reason to block listing of ingredients and recipes to authenticated user, so I didn't. If we go to an online recipe website, we don't have to create an account to this there content.
+* Make all "testing" constants into the package constants, however in a real world applications, this would not exists.
 
 ### Dependencies
 

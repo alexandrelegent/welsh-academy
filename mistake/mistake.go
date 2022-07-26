@@ -1,6 +1,7 @@
 package mistake
 
 import (
+	"github.com/stretchr/testify/assert"
 	"log"
 	"net/http"
 	"testing"
@@ -73,22 +74,23 @@ func New(status int, details ...MistakeDetail) (mistake *Mistake) {
 	return mistake
 }
 
+// AssertMistake
 // This is a test function, that probably shouldn't be here
 // However, I have some trouble to import it when it was in the package `mistake_test`,
 // but I don't want to lost a lot of time on this, so here we are.
 func AssertMistake(t *testing.T, expected, actual Mistake) {
-	utils.AssertEq(t, &expected.Error, &actual.Error)
-	utils.AssertEq(t, &expected.Description, &actual.Description)
-	utils.AssertEq(t, len(expected.Details), len(actual.Details))
+	assert.Equal(t, &expected.Error, &actual.Error)
+	assert.Equal(t, &expected.Description, &actual.Description)
+	assert.Equal(t, len(expected.Details), len(actual.Details))
 
 	for _, ex := range expected.Details {
-        ac := utils.First(actual.Details, func (detail MistakeDetail) bool {
-            return detail.Error == ex.Error
-        })
+		ac := utils.First(actual.Details, func(detail MistakeDetail) bool {
+			return detail.Error == ex.Error
+		})
 
-        utils.AssertNotNull(t, ac)
-		utils.AssertEq(t, ex.Error, ac.Error)
-		utils.AssertEq(t, ex.Description, ac.Description)
-		utils.AssertEq(t, ex.Field, ac.Field)
+		assert.NotNil(t, ac)
+		assert.Equal(t, ex.Error, ac.Error)
+		assert.Equal(t, ex.Description, ac.Description)
+		assert.Equal(t, ex.Field, ac.Field)
 	}
 }

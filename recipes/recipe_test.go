@@ -1,11 +1,11 @@
 package recipes_test
 
 import (
+	"github.com/stretchr/testify/assert"
 	"testing"
 
 	"gitlab.com/alegent/welsh-academy/ingredients"
 	"gitlab.com/alegent/welsh-academy/recipes"
-	"gitlab.com/alegent/welsh-academy/utils"
 )
 
 func TestIsGlutenFree(t *testing.T) {
@@ -50,7 +50,7 @@ func TestIsGlutenFree(t *testing.T) {
 
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
-            utils.AssertEq(t, tc.expected, tc.recipe.IsGlutenFree())
+			assert.Equal(t, tc.expected, tc.recipe.IsGlutenFree())
 		})
 	}
 }

@@ -7,8 +7,10 @@ import (
 )
 
 func main() {
-	// db := configurations.WelshDatabase()
-	server := configurations.WelshServer()
+    db := configurations.WelshDatabase()
+    defer configurations.CloseDatabase(db)
+
+	server := configurations.WelshServer(db)
 
 	if err := server.Run(); err != nil {
 		log.Fatalln("server could not start", err)

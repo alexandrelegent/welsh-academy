@@ -4,22 +4,23 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/stretchr/testify/assert"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/google/uuid"
 	"gitlab.com/alegent/welsh-academy/configurations"
+	"gitlab.com/alegent/welsh-academy/constants"
 	"gitlab.com/alegent/welsh-academy/ingredients"
 	"gitlab.com/alegent/welsh-academy/mistake"
 	"gitlab.com/alegent/welsh-academy/utils"
 )
 
 func TestGetIngredients(t *testing.T) {
-	server := configurations.WelshServer()
 	db := configurations.WelshDatabase()
-	sqlitedb, _ := db.DB()
-	defer sqlitedb.Close()
+	server := configurations.WelshServer(db)
+	defer configurations.CloseDatabase(db)
 
 	tcs := []struct {
 		name     string
@@ -29,8 +30,8 @@ func TestGetIngredients(t *testing.T) {
 		{
 			name: "should retrieve ingredients lists",
 			expected: []ingredients.Ingredient{
-				configurations.BreadBunIngredient,
-				configurations.CheddarIngredient,
+				constants.BreadBunIngredient,
+				constants.CheddarIngredient,
 			},
 		},
 		{
@@ -39,7 +40,7 @@ func TestGetIngredients(t *testing.T) {
 				"length": "1",
 			},
 			expected: []ingredients.Ingredient{
-				configurations.BreadBunIngredient,
+				constants.BreadBunIngredient,
 			},
 		},
 		{
@@ -49,7 +50,7 @@ func TestGetIngredients(t *testing.T) {
 				"offset": "2",
 			},
 			expected: []ingredients.Ingredient{
-				configurations.CheddarIngredient,
+				constants.CheddarIngredient,
 			},
 		},
 		{
@@ -58,7 +59,7 @@ func TestGetIngredients(t *testing.T) {
 				"s": "ched",
 			},
 			expected: []ingredients.Ingredient{
-				configurations.CheddarIngredient,
+				constants.CheddarIngredient,
 			},
 		},
 	}
@@ -66,17 +67,17 @@ func TestGetIngredients(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			req, err := http.NewRequest(http.MethodGet, "/ingredients", nil)
-			utils.AssertNoError(t, err)
+			assert.NoError(t, err)
 
 			res := httptest.NewRecorder()
 			server.ServeHTTP(res, req)
 
 			status := res.Result().StatusCode
-			utils.AssertEq(t, http.StatusOK, status)
+			assert.Equal(t, http.StatusOK, status)
 
 			var responses []ingredients.IngredientResponse
 			err = json.Unmarshal(res.Body.Bytes(), &responses)
-			utils.AssertNoError(t, err)
+			assert.NoError(t, err)
 
 			for _, expected := range tc.expected {
 				actual := utils.First(responses, func(ingredient ingredients.IngredientResponse) bool {
@@ -90,10 +91,9 @@ func TestGetIngredients(t *testing.T) {
 }
 
 func TestGetIngredient(t *testing.T) {
-	server := configurations.WelshServer()
 	db := configurations.WelshDatabase()
-	sqlitedb, _ := db.DB()
-	defer sqlitedb.Close()
+	server := configurations.WelshServer(db)
+	defer configurations.CloseDatabase(db)
 
 	tcs := []struct {
 		name     string
@@ -105,8 +105,8 @@ func TestGetIngredient(t *testing.T) {
 		{
 			name:     "should retrieve an ingredient",
 			status:   http.StatusOK,
-			id:       configurations.BreadBunIngredient.ID.String(),
-			expected: configurations.BreadBunIngredient,
+			id:       constants.BreadBunIngredient.ID.String(),
+			expected: constants.BreadBunIngredient,
 		},
 		{
 			name:    "should return a not found mistake",
@@ -120,35 +120,34 @@ func TestGetIngredient(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			endpoint := fmt.Sprintf("/ingredients/%s", tc.id)
 			req, err := http.NewRequest(http.MethodGet, endpoint, nil)
-			utils.AssertNoError(t, err)
+			assert.NoError(t, err)
 
 			res := httptest.NewRecorder()
 			server.ServeHTTP(res, req)
 
 			status := res.Result().StatusCode
-			utils.AssertEq(t, tc.status, status)
+			assert.Equal(t, tc.status, status)
 
 			if tc.status == http.StatusOK {
 				var response ingredients.IngredientResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
-				utils.AssertNoError(t, err)
+				assert.NoError(t, err)
 				assertIngredientResponse(t, tc.expected, response)
 				return
 			}
 
 			var response mistake.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
-			utils.AssertNoError(t, err)
+			assert.NoError(t, err)
 			mistake.AssertMistake(t, tc.mistake, response)
 		})
 	}
 }
 
 func TestNewIngredient(t *testing.T) {
-	server := configurations.WelshServer()
 	db := configurations.WelshDatabase()
-	sqlitedb, _ := db.DB()
-	defer sqlitedb.Close()
+	server := configurations.WelshServer(db)
+	defer configurations.CloseDatabase(db)
 
 	tcs := []struct {
 		name     string
@@ -161,7 +160,7 @@ func TestNewIngredient(t *testing.T) {
 		{
 			name:     "should create an ingredient (cheddar lover)",
 			status:   http.StatusCreated,
-			username: configurations.CheddarLoverUser.Username,
+			username: constants.CheddarLoverUser.Username,
 			request: ingredients.NewIngredientRequest{
 				Name: "Guacamole",
 				IsGlutenFree: func() *bool {
@@ -172,13 +171,13 @@ func TestNewIngredient(t *testing.T) {
 			expected: ingredients.Ingredient{
 				Name:         "Guacamole",
 				IsGlutenFree: true,
-				CreatedBy:    configurations.CheddarLoverUser.ID,
+				CreatedBy:    constants.CheddarLoverUser.ID,
 			},
 		},
 		{
 			name:     "should create an ingredient (admin)",
 			status:   http.StatusCreated,
-			username: configurations.AdminUser.Username,
+			username: constants.AdminUser.Username,
 			request: ingredients.NewIngredientRequest{
 				Name: "Guacamole",
 				IsGlutenFree: func() *bool {
@@ -189,20 +188,20 @@ func TestNewIngredient(t *testing.T) {
 			expected: ingredients.Ingredient{
 				Name:         "Guacamole",
 				IsGlutenFree: true,
-				CreatedBy:    configurations.AdminUser.ID,
+				CreatedBy:    constants.AdminUser.ID,
 			},
 		},
 		{
 			name:     "should create a none gluten free ingredient (default)",
 			status:   http.StatusCreated,
-			username: configurations.CheddarLoverUser.Username,
+			username: constants.CheddarLoverUser.Username,
 			request: ingredients.NewIngredientRequest{
 				Name: "Guacamole",
 			},
 			expected: ingredients.Ingredient{
 				Name:         "Guacamole",
 				IsGlutenFree: false,
-				CreatedBy:    configurations.CheddarLoverUser.ID,
+				CreatedBy:    constants.CheddarLoverUser.ID,
 			},
 		},
 		{
@@ -219,13 +218,13 @@ func TestNewIngredient(t *testing.T) {
 		{
 			name:     "should return a forbidden mistake (basic user)",
 			status:   http.StatusForbidden,
-			username: configurations.BasicUser.Username,
+			username: constants.BasicUser.Username,
 			mistake:  *mistake.New(http.StatusForbidden),
 		},
 		{
 			name:     "should return a bad request mistake (invalid name)",
 			status:   http.StatusBadRequest,
-			username: configurations.CheddarLoverUser.Username,
+			username: constants.CheddarLoverUser.Username,
 			request: ingredients.NewIngredientRequest{
 				Name: "",
 			},
@@ -243,43 +242,42 @@ func TestNewIngredient(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			body, err := json.Marshal(tc.request)
-			utils.AssertNoError(t, err)
+			assert.NoError(t, err)
 
 			req, err := http.NewRequest(http.MethodPost, "/ingredients", bytes.NewBuffer(body))
-			utils.AssertNoError(t, err)
+			assert.NoError(t, err)
 
 			res := httptest.NewRecorder()
 			server.ServeHTTP(res, req)
 
 			status := res.Result().StatusCode
-			utils.AssertEq(t, tc.status, status)
+			assert.Equal(t, tc.status, status)
 
 			if tc.status == http.StatusCreated {
 				var response ingredients.IngredientResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
-				utils.AssertNoError(t, err)
+				assert.NoError(t, err)
 				assertIngredientResponse(t, tc.expected, response)
 
 				var ingredient ingredients.Ingredient
 				result := db.First(&ingredient, response.ID)
-				utils.AssertNoError(t, result.Error)
+				assert.NoError(t, result.Error)
 				assertIngredient(t, tc.expected, ingredient)
 				return
 			}
 
 			var response mistake.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
-			utils.AssertNoError(t, err)
+			assert.NoError(t, err)
 			mistake.AssertMistake(t, tc.mistake, response)
 		})
 	}
 }
 
 func TestDeleteIngredient(t *testing.T) {
-	server := configurations.WelshServer()
 	db := configurations.WelshDatabase()
-	sqlitedb, _ := db.DB()
-	defer sqlitedb.Close()
+	server := configurations.WelshServer(db)
+	defer configurations.CloseDatabase(db)
 
 	tcs := []struct {
 		name     string
@@ -291,55 +289,55 @@ func TestDeleteIngredient(t *testing.T) {
 		{
 			name:     "should delete an ingredient (cheddar lover)",
 			status:   http.StatusNoContent,
-			username: configurations.CheddarLoverUser.Username,
-            id: configurations.CheddarIngredient.ID.String(),
+			username: constants.CheddarLoverUser.Username,
+			id:       constants.CheddarIngredient.ID.String(),
 		},
 		{
 			name:     "should delete an ingredient (admin)",
 			status:   http.StatusCreated,
-			username: configurations.AdminUser.Username,
-            id: configurations.BreadBunIngredient.ID.String(),
+			username: constants.AdminUser.Username,
+			id:       constants.BreadBunIngredient.ID.String(),
 		},
 		{
 			name:    "should return an unauthorized mistake",
 			status:  http.StatusUnauthorized,
-            id: configurations.CheddarIngredient.ID.String(),
+			id:      constants.CheddarIngredient.ID.String(),
 			mistake: *mistake.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return an unauthorized mistake (bad auth)",
 			status:   http.StatusUnauthorized,
 			username: "some_unknown",
-            id: configurations.CheddarIngredient.ID.String(),
+			id:       constants.CheddarIngredient.ID.String(),
 			mistake:  *mistake.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return a forbidden mistake (basic user)",
 			status:   http.StatusForbidden,
-			username: configurations.BasicUser.Username,
-            id: configurations.CheddarIngredient.ID.String(),
+			username: constants.BasicUser.Username,
+			id:       constants.CheddarIngredient.ID.String(),
 			mistake:  *mistake.New(http.StatusForbidden),
 		},
-        {
-            name: "should return a not found mistake",
-            status: http.StatusNotFound,
-            username: configurations.CheddarLoverUser.Username,
-            id: uuid.NewString(),
-            mistake: *mistake.New(http.StatusNotFound),
-        },
+		{
+			name:     "should return a not found mistake",
+			status:   http.StatusNotFound,
+			username: constants.CheddarLoverUser.Username,
+			id:       uuid.NewString(),
+			mistake:  *mistake.New(http.StatusNotFound),
+		},
 	}
 
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
-            endpoint := fmt.Sprintf("/ingredients/%s", tc.id)
+			endpoint := fmt.Sprintf("/ingredients/%s", tc.id)
 			req, err := http.NewRequest(http.MethodPost, endpoint, nil)
-			utils.AssertNoError(t, err)
+			assert.NoError(t, err)
 
 			res := httptest.NewRecorder()
 			server.ServeHTTP(res, req)
 
 			status := res.Result().StatusCode
-			utils.AssertEq(t, tc.status, status)
+			assert.Equal(t, tc.status, status)
 
 			if tc.status == http.StatusNoContent {
 				return
@@ -347,20 +345,20 @@ func TestDeleteIngredient(t *testing.T) {
 
 			var response mistake.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
-			utils.AssertNoError(t, err)
+			assert.NoError(t, err)
 			mistake.AssertMistake(t, tc.mistake, response)
 		})
 	}
 }
 
 func assertIngredient(t *testing.T, expected, actual ingredients.Ingredient) {
-	utils.AssertEq(t, expected.Name, actual.Name)
-	utils.AssertEq(t, expected.IsGlutenFree, actual.IsGlutenFree)
-	utils.AssertEq(t, expected.CreatedBy, actual.CreatedBy)
+	assert.Equal(t, expected.Name, actual.Name)
+	assert.Equal(t, expected.IsGlutenFree, actual.IsGlutenFree)
+	assert.Equal(t, expected.CreatedBy, actual.CreatedBy)
 }
 
 func assertIngredientResponse(t *testing.T, expected ingredients.Ingredient, actual ingredients.IngredientResponse) {
-	utils.AssertEq(t, expected.Name, actual.Name)
-	utils.AssertEq(t, expected.IsGlutenFree, actual.IsGlutenFree)
-	utils.AssertEq(t, expected.CreatedBy, actual.CreatedBy)
+	assert.Equal(t, expected.Name, actual.Name)
+	assert.Equal(t, expected.IsGlutenFree, actual.IsGlutenFree)
+	assert.Equal(t, expected.CreatedBy, actual.CreatedBy)
 }
