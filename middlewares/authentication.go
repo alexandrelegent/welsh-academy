@@ -3,6 +3,7 @@ package middlewares
 import (
 	"encoding/base64"
 	"github.com/gin-gonic/gin"
+	"gitlab.com/alegent/welsh-academy/constants"
 	"gitlab.com/alegent/welsh-academy/mistake"
 	"gitlab.com/alegent/welsh-academy/users"
 	"gitlab.com/alegent/welsh-academy/utils"
@@ -10,8 +11,6 @@ import (
 	"net/http"
 	"strings"
 )
-
-const CtxUser = "user"
 
 // AuthMiddleware
 // This is an authentication middleware that (really) quickly parse the authorization header,
@@ -73,6 +72,6 @@ func AuthMiddleware(db *gorm.DB) gin.HandlerFunc {
 			return
 		}
 
-		ctx.Set(CtxUser, user)
+		ctx.Set(constants.CtxUser, user)
 	}
 }

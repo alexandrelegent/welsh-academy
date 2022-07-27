@@ -1,6 +1,7 @@
 package configurations
 
 import (
+	"gitlab.com/alegent/welsh-academy/constants"
 	"gitlab.com/alegent/welsh-academy/middlewares"
 	"net/http"
 
@@ -9,19 +10,15 @@ import (
 	"gorm.io/gorm"
 )
 
-const CtxDb = "db"
-
 func WelshServer(db *gorm.DB) *gin.Engine {
 	server := gin.Default()
 
 	server.GET("/health", func(ctx *gin.Context) {
-		ctx.JSON(http.StatusOK, gin.H{
-			"status": "UP",
-		})
+		ctx.JSON(http.StatusOK, gin.H{"status": "UP"})
 	})
 
 	dbGroup := server.Group("", func(ctx *gin.Context) {
-		ctx.Set(CtxDb, db)
+		ctx.Set(constants.CtxDb, db)
 	})
 
 	authGroup := dbGroup.Group("", middlewares.AuthMiddleware(db))

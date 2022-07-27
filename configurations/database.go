@@ -18,7 +18,9 @@ func WelshDatabase() *gorm.DB {
 		log.Fatalln("db connection failed", err)
 	}
 
-	db.AutoMigrate(&users.User{}, &ingredients.Ingredient{}, &recipes.Recipe{})
+	if err := db.AutoMigrate(&users.User{}, &ingredients.Ingredient{}, &recipes.Recipe{}); err != nil {
+		log.Fatalln("automigration failed", err)
+	}
 
 	entities := []any{
 		constants.AdminUser, constants.BasicUser, constants.CheddarLoverUser,
@@ -27,18 +29,24 @@ func WelshDatabase() *gorm.DB {
 	}
 
 	for _, entity := range entities {
-		db.Create(entity)
+		db = db.Create(entity)
+
+		if db.Error != nil {
+			log.Fatalln("could not insert entity", entity, err)
+		}
 	}
 
 	return db
 }
 
 func CloseDatabase(db *gorm.DB) {
-    sqldb, err := db.DB()
+	sqldb, err := db.DB()
 
-    if err != nil {
-        log.Fatalln("could not retrieve sqlite db", err)
-    }
+	if err != nil {
+		log.Fatalln("could not retrieve sqlite db", err)
+	}
 
-    sqldb.Close()
+	if err := sqldb.Close(); err != nil {
+		log.Fatalln("could not close sqlite db", err)
+	}
 }

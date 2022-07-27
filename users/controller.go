@@ -2,6 +2,7 @@ package users
 
 import (
 	"errors"
+	"gitlab.com/alegent/welsh-academy/constants"
 	"log"
 	"net/http"
 	"time"
@@ -20,14 +21,12 @@ const (
 
 func GetUser(ctx *gin.Context) {
 	var request User
+	db := utils.ContextGetT[gorm.DB](ctx, constants.CtxDb)
 
 	if err := ctx.ShouldBindUri(&request); err != nil {
 		ctx.JSON(http.StatusNotFound, mistake.New(http.StatusNotFound))
 		return
 	}
-
-	anydb, _ := ctx.Get("db")
-	db := anydb.(*gorm.DB)
 
 	var user User
 	db = db.Where(request).First(&user)
@@ -54,9 +53,7 @@ func GetUser(ctx *gin.Context) {
 func NewUser(ctx *gin.Context) {
 	var req NewUserRequest
 	var details []mistake.MistakeDetail
-
-	anydb, _ := ctx.Get("db")
-	db := anydb.(*gorm.DB)
+	db := utils.ContextGetT[gorm.DB](ctx, constants.CtxDb)
 
 	if err := ctx.BindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, mistake.New(http.StatusBadRequest))
@@ -105,7 +102,7 @@ func NewUser(ctx *gin.Context) {
 	}
 
 	if err := db.Create(&user).Error; err != nil {
-		log.Println("an error occured while saving user", err)
+		log.Println("an error occurred while saving user", err)
 		ctx.JSON(http.StatusInternalServerError, mistake.New(http.StatusInternalServerError))
 		return
 	}
