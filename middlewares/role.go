@@ -2,7 +2,6 @@ package middlewares
 
 import (
 	"github.com/gin-gonic/gin"
-	"gitlab.com/alegent/welsh-academy/constants"
 	"gitlab.com/alegent/welsh-academy/mistake"
 	"gitlab.com/alegent/welsh-academy/users"
 	"gitlab.com/alegent/welsh-academy/utils"
@@ -12,7 +11,7 @@ import (
 
 func RoleMiddleware(itself bool, allowed ...users.Role) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		authenticated := utils.ContextGetT[users.User](ctx, constants.CtxUser)
+		authenticated := utils.ContextGetT[users.User](ctx, "welsh_user")
 
 		if authenticated == nil {
 			ctx.AbortWithStatusJSON(http.StatusInternalServerError, mistake.New(http.StatusInternalServerError))

@@ -15,6 +15,8 @@
 * Multiple things bugs me in Go, but especially the fact that we can pass a pointer of anything (including a somewhat
   local variable) and move it basically anywhere. I'd like to know how the runtime manage all that memory, and I'm
   suspecting that some of it will eventually leak in my program.
+* I had troubles to define a number of constants without having dependencies cycle, therefore there probably a lot of
+  strings that are duplicated in the code (to retrieve value from context for example). I know that this is bad.
 
 ### Dependencies
 

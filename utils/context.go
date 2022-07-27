@@ -13,6 +13,6 @@ func ContextGetT[T any, P *T](ctx *gin.Context, key string) P {
 		return nil
 	}
 
-	typed := element.(T)
-	return &typed
+	ref := element.(T)
+	return &ref
 }

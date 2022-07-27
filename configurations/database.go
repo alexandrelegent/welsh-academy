@@ -22,20 +22,13 @@ func WelshDatabase() *gorm.DB {
 		log.Fatalln("automigration failed", err)
 	}
 
-	entities := []any{
-		constants.AdminUser, constants.BasicUser, constants.CheddarLoverUser,
-		constants.CheddarIngredient, constants.BreadBunIngredient, constants.SteakIngredient,
-		constants.CheeseBurgerRecipies,
-	}
-
-	for _, entity := range entities {
-		db = db.Create(entity)
-
-		if db.Error != nil {
-			log.Fatalln("could not insert entity", entity, err)
-		}
-	}
-
+	db.Create(constants.AdminUser)
+	db.Create(constants.BasicUser)
+	db.Create(constants.CheddarLoverUser)
+	db.Create(constants.CheddarIngredient)
+	db.Create(constants.BreadBunIngredient)
+	db.Create(constants.SteakIngredient)
+	db.Create(constants.CheeseBurgerRecipies)
 	return db
 }
 

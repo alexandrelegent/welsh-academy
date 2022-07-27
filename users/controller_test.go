@@ -297,7 +297,7 @@ func TestUpdateUser(t *testing.T) {
 	}{
 		{
 			name:     "should update is own password",
-			status:   http.StatusCreated,
+			status:   http.StatusOK,
 			username: constants.BasicUser.Username,
 			id:       constants.BasicUser.ID,
 			request: users.UpdateUserRequest{
@@ -314,7 +314,7 @@ func TestUpdateUser(t *testing.T) {
 		},
 		{
 			name:     "should update another user password and role",
-			status:   http.StatusCreated,
+			status:   http.StatusOK,
 			username: constants.AdminUser.Username,
 			id:       constants.BasicUser.ID,
 			request: users.UpdateUserRequest{
@@ -355,6 +355,19 @@ func TestUpdateUser(t *testing.T) {
 			mistake:  *mistake.New(http.StatusForbidden),
 		},
 		{
+			name:     "should return a forbidden mistake (try to change it's own role)",
+			status:   http.StatusForbidden,
+			username: constants.CheddarLoverUser.Username,
+			id:       constants.CheddarLoverUser.ID,
+			request: users.UpdateUserRequest{
+				Role: func() *users.Role {
+					role := users.Admin
+					return &role
+				}(),
+			},
+			mistake: *mistake.New(http.StatusForbidden),
+		},
+		{
 			name:     "should return a not found mistake",
 			status:   http.StatusNotFound,
 			username: constants.AdminUser.Username,
@@ -393,8 +406,8 @@ func TestUpdateUser(t *testing.T) {
 				assertUserResponse(t, tc.expected, response)
 
 				var user users.User
-				result := db.First(&user, response.ID)
-				assert.NoError(t, result.Error)
+				db = db.Where(users.User{ID: response.ID}).First(&user)
+				assert.NoError(t, db.Error)
 				assertUser(t, tc.expected, user)
 
 				return
@@ -457,7 +470,7 @@ func TestDeleteUser(t *testing.T) {
 			defer configurations.CloseDatabase(db)
 
 			endpoint := fmt.Sprintf("/users/%s", tc.id)
-			req, err := http.NewRequest(http.MethodPut, endpoint, nil)
+			req, err := http.NewRequest(http.MethodDelete, endpoint, nil)
 			assert.NoError(t, err)
 
 			if tc.username != "" {
@@ -472,7 +485,7 @@ func TestDeleteUser(t *testing.T) {
 
 			if tc.status == http.StatusNoContent {
 				var user users.User
-				result := db.Unscoped().First(&user, tc.id)
+				result := db.Unscoped().Where(users.User{ID: tc.id}).First(&user)
 				assert.NoError(t, result.Error)
 
 				return

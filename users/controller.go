@@ -2,7 +2,6 @@ package users
 
 import (
 	"errors"
-	"gitlab.com/alegent/welsh-academy/constants"
 	"log"
 	"net/http"
 	"time"
@@ -19,9 +18,11 @@ const (
 	HashSalt = "9664661c-eafc-49a7-a4c0-1dbe3f8164d8"
 )
 
+// todo func to convert an user into user response
+
 func GetUser(ctx *gin.Context) {
 	var request User
-	db := utils.ContextGetT[gorm.DB](ctx, constants.CtxDb)
+	db := *utils.ContextGetT[*gorm.DB](ctx, "welsh_db")
 
 	if err := ctx.ShouldBindUri(&request); err != nil {
 		ctx.JSON(http.StatusNotFound, mistake.New(http.StatusNotFound))
@@ -53,7 +54,7 @@ func GetUser(ctx *gin.Context) {
 func NewUser(ctx *gin.Context) {
 	var req NewUserRequest
 	var details []mistake.MistakeDetail
-	db := utils.ContextGetT[gorm.DB](ctx, constants.CtxDb)
+	db := *utils.ContextGetT[*gorm.DB](ctx, "welsh_db")
 
 	if err := ctx.BindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, mistake.New(http.StatusBadRequest))
@@ -117,9 +118,89 @@ func NewUser(ctx *gin.Context) {
 }
 
 func UpdateUser(ctx *gin.Context) {
-	ctx.JSON(http.StatusOK, UserResponse{})
+	var request UpdateUserRequest
+	var user User
+	db := *utils.ContextGetT[*gorm.DB](ctx, "welsh_db")
+	authenticated := utils.ContextGetT[User](ctx, "welsh_user")
+
+	if err := ctx.ShouldBindUri(&user); err != nil {
+		ctx.JSON(http.StatusNotFound, mistake.New(http.StatusNotFound))
+		return
+	}
+
+	if err := ctx.ShouldBindJSON(&request); err != nil {
+		ctx.JSON(http.StatusBadRequest, mistake.New(http.StatusBadRequest))
+		return
+	}
+
+	db = db.Where(user).First(&user)
+
+	if errors.Is(db.Error, gorm.ErrRecordNotFound) {
+		ctx.JSON(http.StatusNotFound, mistake.New(http.StatusNotFound))
+		return
+	}
+
+	if db.Error != nil {
+		ctx.JSON(http.StatusInternalServerError, mistake.New(http.StatusInternalServerError))
+		return
+	}
+
+	if request.Password != nil {
+		user.Password = utils.MultipassHash(HashSalt+*request.Password, HashPass)
+	}
+
+	if request.Role != nil {
+		if authenticated.Role != Admin {
+			ctx.JSON(http.StatusForbidden, mistake.New(http.StatusForbidden))
+			return
+		}
+
+		user.Role = *request.Role
+	}
+
+	db = db.Save(&user)
+
+	if db.Error != nil {
+		ctx.JSON(http.StatusInternalServerError, mistake.New(http.StatusInternalServerError))
+		return
+	}
+
+	ctx.JSON(http.StatusOK, UserResponse{
+		ID:        user.ID,
+		CreatedAt: user.CreatedAt,
+		UpdatedAt: user.UpdatedAt,
+		Username:  user.Username,
+		Role:      user.Role,
+	})
 }
 
 func DeleteUser(ctx *gin.Context) {
+	var user User
+	db := *utils.ContextGetT[*gorm.DB](ctx, "welsh_db")
+
+	if err := ctx.ShouldBindUri(&user); err != nil {
+		ctx.JSON(http.StatusInternalServerError, mistake.New(http.StatusInternalServerError))
+		return
+	}
+
+	db = db.Where(user).First(&user)
+
+	if errors.Is(db.Error, gorm.ErrRecordNotFound) {
+		ctx.JSON(http.StatusNotFound, mistake.New(http.StatusNotFound))
+		return
+	}
+
+	if db.Error != nil {
+		ctx.JSON(http.StatusInternalServerError, mistake.New(http.StatusInternalServerError))
+		return
+	}
+
+	db = db.Delete(&user)
+
+	if db.Error != nil {
+		ctx.JSON(http.StatusInternalServerError, mistake.New(http.StatusInternalServerError))
+		return
+	}
+
 	ctx.Status(http.StatusNoContent)
 }
