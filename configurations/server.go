@@ -16,14 +16,26 @@ func WelshServer(db *gorm.DB) *gin.Engine {
 		ctx.JSON(http.StatusOK, gin.H{"status": "UP"})
 	})
 
-	dbGroup := server.Group("", func(ctx *gin.Context) {
+	database := server.Group("", func(ctx *gin.Context) {
 		ctx.Set("welsh_db", db)
 	})
 
-	authGroup := dbGroup.Group("", middlewares.AuthMiddleware(db))
-	authGroup.POST("/users", middlewares.RoleMiddleware(false, users.Admin), users.NewUser)
-	authGroup.GET("/users/:id", middlewares.RoleMiddleware(true, users.Admin), users.GetUser)
-	authGroup.PUT("/users/:id", middlewares.RoleMiddleware(true, users.Admin), users.UpdateUser)
-	authGroup.DELETE("/users/:id", middlewares.RoleMiddleware(true, users.Admin), users.DeleteUser)
+	authenticated := database.Group("", middlewares.Authentication(db))
+
+	{
+		group := authenticated.Group("/users")
+		group.POST("", middlewares.Role(false, users.Admin), users.NewUser)
+
+		group = group.Group(
+			"",
+			middlewares.UriBind[users.User],
+			middlewares.Role(true, users.Admin),
+		)
+
+		group.GET("/:id", users.GetUser)
+		group.PUT("/:id", users.UpdateUser)
+		group.DELETE("/:id", users.DeleteUser)
+	}
+
 	return server
 }

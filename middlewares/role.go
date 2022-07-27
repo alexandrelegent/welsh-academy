@@ -9,7 +9,7 @@ import (
 	"net/http"
 )
 
-func RoleMiddleware(itself bool, allowed ...users.Role) gin.HandlerFunc {
+func Role(itself bool, allowed ...users.Role) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		authenticated := utils.ContextGetT[users.User](ctx, "welsh_user")
 

@@ -11,3 +11,13 @@ type UserResponse struct {
 	Username  string    `json:"username"`
 	Role      Role      `json:"role"`
 }
+
+func UserResponseFromUser(user *User) UserResponse {
+	return UserResponse{
+		ID:        user.ID,
+		CreatedAt: user.CreatedAt,
+		UpdatedAt: user.UpdatedAt,
+		Username:  user.Username,
+		Role:      user.Role,
+	}
+}
