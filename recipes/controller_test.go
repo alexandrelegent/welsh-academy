@@ -18,6 +18,7 @@ import (
 )
 
 // todo do the actual tests
+// todo dont forget star and unstar
 
 func TestGetRecipes(t *testing.T) {
 	db := configurations.WelshDatabase()
