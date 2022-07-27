@@ -9,6 +9,6 @@ type NewRecipeRequest struct {
 }
 
 type UpdateRecipeRequest struct {
-	Description *string     `json:"description"`
-	Ingredients []uuid.UUID `json:"ingredients"`
+	Description *string  `json:"description"`
+	Ingredients []string `json:"ingredients"`
 }

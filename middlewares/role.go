@@ -17,22 +17,18 @@ func RoleMiddleware(itself bool, allowed ...users.Role) gin.HandlerFunc {
 			return
 		}
 
-		authenticatedUser := u.(users.User)
+		authenticated := u.(users.User)
 
 		if itself {
-			var uriUser users.User
+			var user users.User
+			err := ctx.ShouldBindUri(&user)
 
-			if err := ctx.ShouldBindUri(&uriUser); err != nil {
-				// todo: response
-				return
-			}
-
-			if uriUser.ID == authenticatedUser.ID {
+			if err == nil && user.ID == authenticated.ID {
 				return
 			}
 		}
 
-		if !slices.Contains(allowed, authenticatedUser.Role) {
+		if !slices.Contains(allowed, authenticated.Role) {
 			ctx.AbortWithStatusJSON(http.StatusForbidden, mistake.New(http.StatusForbidden))
 			return
 		}

@@ -18,7 +18,7 @@ const (
 )
 
 var AdminUser = users.User{
-	ID:        uuid.New(),
+	ID:        uuid.NewString(),
 	CreatedAt: time.Now(),
 	UpdatedAt: time.Now(),
 	DeletedAt: gorm.DeletedAt{},
@@ -28,7 +28,7 @@ var AdminUser = users.User{
 }
 
 var CheddarLoverUser = users.User{
-	ID:        uuid.New(),
+	ID:        uuid.NewString(),
 	CreatedAt: time.Now(),
 	UpdatedAt: time.Now(),
 	DeletedAt: gorm.DeletedAt{},
@@ -38,7 +38,7 @@ var CheddarLoverUser = users.User{
 }
 
 var BasicUser = users.User{
-	ID:        uuid.New(),
+	ID:        uuid.NewString(),
 	CreatedAt: time.Now(),
 	UpdatedAt: time.Now(),
 	DeletedAt: gorm.DeletedAt{},

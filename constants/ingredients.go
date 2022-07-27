@@ -9,7 +9,7 @@ import (
 )
 
 var CheddarIngredient = ingredients.Ingredient{
-	ID:           uuid.New(),
+	ID:           uuid.NewString(),
 	CreatedAt:    time.Now(),
 	UpdatedAt:    time.Now(),
 	DeletedAt:    gorm.DeletedAt{},
@@ -19,7 +19,7 @@ var CheddarIngredient = ingredients.Ingredient{
 }
 
 var BreadBunIngredient = ingredients.Ingredient{
-	ID:           uuid.New(),
+	ID:           uuid.NewString(),
 	CreatedAt:    time.Now(),
 	UpdatedAt:    time.Now(),
 	DeletedAt:    gorm.DeletedAt{},
@@ -29,7 +29,7 @@ var BreadBunIngredient = ingredients.Ingredient{
 }
 
 var SteakIngredient = ingredients.Ingredient{
-	ID:           uuid.New(),
+	ID:           uuid.NewString(),
 	CreatedAt:    time.Now(),
 	UpdatedAt:    time.Now(),
 	DeletedAt:    gorm.DeletedAt{},
@@ -39,7 +39,7 @@ var SteakIngredient = ingredients.Ingredient{
 }
 
 var FriesIngredient = ingredients.Ingredient{
-	ID:           uuid.New(),
+	ID:           uuid.NewString(),
 	CreatedAt:    time.Now(),
 	UpdatedAt:    time.Now(),
 	DeletedAt:    gorm.DeletedAt{},

@@ -62,6 +62,7 @@ func AuthMiddleware(db *gorm.DB) gin.HandlerFunc {
 		password := split[1]
 
 		var user users.User
+
 		db = db.Where(&users.User{
 			Username: username,
 			Password: utils.MultipassHash(users.HashSalt+password, users.HashPass),

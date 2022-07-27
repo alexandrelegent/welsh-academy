@@ -10,7 +10,7 @@ import (
 )
 
 var CheeseBurgerRecipies = recipes.Recipe{
-	ID:        uuid.New(),
+	ID:        uuid.NewString(),
 	CreatedAt: time.Now(),
 	UpdatedAt: time.Now(),
 	DeletedAt: gorm.DeletedAt{},

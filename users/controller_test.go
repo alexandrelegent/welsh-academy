@@ -36,41 +36,41 @@ func TestGetUser(t *testing.T) {
 			name:     "should retrieve itself",
 			status:   http.StatusOK,
 			username: constants.BasicUser.Username,
-			id:       constants.BasicUser.ID.String(),
+			id:       constants.BasicUser.ID,
 			expected: constants.BasicUser,
 		},
 		{
 			name:     "should retrieve any user",
 			status:   http.StatusOK,
 			username: constants.AdminUser.Username,
-			id:       constants.BasicUser.ID.String(),
+			id:       constants.CheddarLoverUser.ID,
 			expected: constants.CheddarLoverUser,
 		},
 		{
 			name:    "should return an unauthorized mistake",
 			status:  http.StatusUnauthorized,
-			id:      constants.BasicUser.ID.String(),
+			id:      constants.BasicUser.ID,
 			mistake: *mistake.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return an unauthorized mistake (bad auth)",
 			status:   http.StatusUnauthorized,
 			username: "some_unknown",
-			id:       constants.BasicUser.ID.String(),
+			id:       constants.BasicUser.ID,
 			mistake:  *mistake.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return a forbidden mistake (basic user)",
 			status:   http.StatusForbidden,
 			username: constants.BasicUser.Username,
-			id:       constants.CheddarLoverUser.ID.String(),
+			id:       constants.CheddarLoverUser.ID,
 			mistake:  *mistake.New(http.StatusForbidden),
 		},
 		{
 			name:     "should return a forbidden mistake (cheddar lover user)",
 			status:   http.StatusForbidden,
 			username: constants.CheddarLoverUser.Username,
-			id:       constants.BasicUser.ID.String(),
+			id:       constants.BasicUser.ID,
 			mistake:  *mistake.New(http.StatusForbidden),
 		},
 		{
@@ -109,7 +109,7 @@ func TestGetUser(t *testing.T) {
 				assertUserResponse(t, tc.expected, response)
 
 				var user users.User
-				result := db.First(&user, response.ID)
+				result := db.Where(users.User{ID: response.ID}).First(&user)
 				assert.NoError(t, result.Error)
 				assertUser(t, tc.expected, user)
 
@@ -271,7 +271,7 @@ func TestNewUser(t *testing.T) {
 				assertUserResponse(t, tc.expected, response)
 
 				var user users.User
-				result := db.First(&user, response.ID)
+				result := db.Where(users.User{ID: response.ID}).First(&user)
 				assert.NoError(t, result.Error)
 				assertUser(t, tc.expected, user)
 
@@ -299,7 +299,7 @@ func TestUpdateUser(t *testing.T) {
 			name:     "should update is own password",
 			status:   http.StatusCreated,
 			username: constants.BasicUser.Username,
-			id:       constants.BasicUser.ID.String(),
+			id:       constants.BasicUser.ID,
 			request: users.UpdateUserRequest{
 				Password: func() *string {
 					password := "update"
@@ -316,7 +316,7 @@ func TestUpdateUser(t *testing.T) {
 			name:     "should update another user password and role",
 			status:   http.StatusCreated,
 			username: constants.AdminUser.Username,
-			id:       constants.BasicUser.ID.String(),
+			id:       constants.BasicUser.ID,
 			request: users.UpdateUserRequest{
 				Password: func() *string {
 					password := "update"
@@ -336,14 +336,14 @@ func TestUpdateUser(t *testing.T) {
 		{
 			name:     "should return an unauthorized mistake (no auth)",
 			status:   http.StatusUnauthorized,
-			id:       constants.BasicUser.ID.String(),
+			id:       constants.BasicUser.ID,
 			username: "",
 			mistake:  *mistake.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return an unauthorized mistake (bad auth)",
 			status:   http.StatusUnauthorized,
-			id:       constants.BasicUser.ID.String(),
+			id:       constants.BasicUser.ID,
 			username: "some_unknown",
 			mistake:  *mistake.New(http.StatusUnauthorized),
 		},
@@ -351,7 +351,7 @@ func TestUpdateUser(t *testing.T) {
 			name:     "should return a forbidden mistake (non admin user)",
 			status:   http.StatusForbidden,
 			username: constants.BasicUser.Username,
-			id:       constants.CheddarLoverUser.ID.String(),
+			id:       constants.CheddarLoverUser.ID,
 			mistake:  *mistake.New(http.StatusForbidden),
 		},
 		{
@@ -419,18 +419,18 @@ func TestDeleteUser(t *testing.T) {
 			name:     "should delete an user",
 			status:   http.StatusNoContent,
 			username: constants.AdminUser.Username,
-			id:       constants.BasicUser.ID.String(),
+			id:       constants.BasicUser.ID,
 		},
 		{
 			name:    "should return an unauthorized mistake (no auth)",
 			status:  http.StatusUnauthorized,
-			id:      constants.BasicUser.ID.String(),
+			id:      constants.BasicUser.ID,
 			mistake: *mistake.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return an unauthorized mistake (bad auth)",
 			status:   http.StatusUnauthorized,
-			id:       constants.BasicUser.ID.String(),
+			id:       constants.BasicUser.ID,
 			username: "some_unknown",
 			mistake:  *mistake.New(http.StatusUnauthorized),
 		},
@@ -438,7 +438,7 @@ func TestDeleteUser(t *testing.T) {
 			name:     "should return a forbidden mistake (non admin user)",
 			status:   http.StatusForbidden,
 			username: constants.BasicUser.Username,
-			id:       constants.CheddarLoverUser.ID.String(),
+			id:       constants.CheddarLoverUser.ID,
 			mistake:  *mistake.New(http.StatusForbidden),
 		},
 		{
