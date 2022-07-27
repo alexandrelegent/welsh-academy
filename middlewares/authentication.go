@@ -2,13 +2,14 @@ package middlewares
 
 import (
 	"encoding/base64"
+	"errors"
 	"github.com/gin-gonic/gin"
 	"gitlab.com/alegent/welsh-academy/constants"
-	"gitlab.com/alegent/welsh-academy/mistake"
 	"gitlab.com/alegent/welsh-academy/users"
 	"gitlab.com/alegent/welsh-academy/utils"
 	"gorm.io/gorm"
 	"net/http"
+	"regexp"
 	"strings"
 )
 
@@ -18,57 +19,45 @@ import (
 //
 // Note: I was wishing to use the `gin.BasicAuth` middleware instead, but it's seem too much basic (punch unintended)
 // to handle properly a list of always growing, database saved, users.
-// todo can probably be more concise
 func Authentication(db *gorm.DB) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		authorization := ctx.GetHeader("authorization")
+		expression := regexp.MustCompile("[Bb]asic (.*)$")
+		matches := expression.FindStringSubmatch(authorization)
 
-		if authorization == "" {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, mistake.New(http.StatusUnauthorized))
+		if len(matches) != 2 {
+			utils.ContextAbortWithMistake(ctx, http.StatusUnauthorized)
 			return
 		}
 
-		headerSplit := strings.Split(authorization, " ")
-
-		if len(headerSplit) != 2 {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, mistake.New(http.StatusUnauthorized))
-			return
-		}
-
-		authType := headerSplit[0]
-		auth := headerSplit[1]
-
-		if strings.ToLower(authType) != "basic" {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, mistake.New(http.StatusUnauthorized))
-			return
-		}
-
-		b, err := base64.StdEncoding.DecodeString(auth)
+		decoded, err := base64.StdEncoding.DecodeString(matches[1])
 
 		if err != nil {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, mistake.New(http.StatusUnauthorized))
+			utils.ContextAbortWithMistake(ctx, http.StatusUnauthorized)
 			return
 		}
 
-		split := strings.Split(string(b), ":")
+		auth := strings.Split(string(decoded), ":")
 
-		if len(split) != 2 {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, mistake.New(http.StatusUnauthorized))
+		if len(auth) != 2 {
+			utils.ContextAbortWithMistake(ctx, http.StatusUnauthorized)
 			return
 		}
-
-		username := split[0]
-		password := split[1]
 
 		var user users.User
 
 		db = db.Where(&users.User{
-			Username: username,
-			Password: utils.MultipassHash(users.HashSalt+password, users.HashPass),
+			Username: auth[0],
+			Password: utils.MultipassHash(users.HashSalt+auth[1], users.HashPass),
 		}).First(&user)
 
+		if errors.Is(db.Error, gorm.ErrRecordNotFound) {
+			utils.ContextAbortWithMistake(ctx, http.StatusUnauthorized)
+			return
+		}
+
 		if db.Error != nil {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, mistake.New(http.StatusUnauthorized))
+			utils.ContextAbortWithError(ctx, err)
 			return
 		}
 
