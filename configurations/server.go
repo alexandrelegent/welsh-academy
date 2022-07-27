@@ -1,6 +1,7 @@
 package configurations
 
 import (
+	"gitlab.com/alegent/welsh-academy/constants"
 	"gitlab.com/alegent/welsh-academy/middlewares"
 	"net/http"
 
@@ -17,14 +18,19 @@ func WelshServer(db *gorm.DB) *gin.Engine {
 	})
 
 	database := server.Group("", func(ctx *gin.Context) {
-		ctx.Set("welsh_db", db)
+		ctx.Set(constants.CtxDb, db)
 	})
 
 	authenticated := database.Group("", middlewares.Authentication(db))
 
 	{
 		group := authenticated.Group("/users")
-		group.POST("", middlewares.Role(false, users.Admin), users.NewUser)
+		group.POST(
+			"",
+			middlewares.Role(false, users.Admin),
+			middlewares.RequestBind[users.NewUserRequest],
+			users.NewUser,
+		)
 
 		group = group.Group(
 			"",
@@ -33,8 +39,8 @@ func WelshServer(db *gorm.DB) *gin.Engine {
 		)
 
 		group.GET("/:id", users.GetUser)
-		group.PUT("/:id", users.UpdateUser)
 		group.DELETE("/:id", users.DeleteUser)
+		group.PUT("/:id", middlewares.RequestBind[users.UpdateUserRequest], users.UpdateUser)
 	}
 
 	return server

@@ -1,4 +1,4 @@
-package constants
+package tests
 
 import (
 	"time"

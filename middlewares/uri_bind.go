@@ -3,6 +3,7 @@ package middlewares
 import (
 	"errors"
 	"github.com/gin-gonic/gin"
+	"gitlab.com/alegent/welsh-academy/constants"
 	"gitlab.com/alegent/welsh-academy/mistake"
 	"gitlab.com/alegent/welsh-academy/utils"
 	"gorm.io/gorm"
@@ -11,7 +12,7 @@ import (
 
 func UriBind[T any](ctx *gin.Context) {
 	var bind T
-	db := *utils.ContextGetT[*gorm.DB](ctx, "welsh_db")
+	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
 
 	if err := ctx.ShouldBindUri(&bind); err != nil {
 		ctx.AbortWithStatusJSON(http.StatusNotFound, mistake.New(http.StatusNotFound))
@@ -30,5 +31,5 @@ func UriBind[T any](ctx *gin.Context) {
 		return
 	}
 
-	ctx.Set("welsh_uri_bind", bind)
+	ctx.Set(constants.CtxUriBind, bind)
 }

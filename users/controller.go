@@ -1,7 +1,7 @@
 package users
 
 import (
-	"log"
+	"gitlab.com/alegent/welsh-academy/constants"
 	"net/http"
 	"time"
 
@@ -18,21 +18,16 @@ const (
 )
 
 func GetUser(ctx *gin.Context) {
-	user := utils.ContextGetT[User](ctx, "welsh_uri_bind")
+	user := utils.ContextGet[User](ctx, constants.CtxUriBind)
 	ctx.JSON(http.StatusOK, UserResponseFromUser(user))
 }
 
 func NewUser(ctx *gin.Context) {
-	var req NewUserRequest
 	var details []mistake.MistakeDetail
-	db := *utils.ContextGetT[*gorm.DB](ctx, "welsh_db")
+	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
+	request := utils.ContextGet[NewUserRequest](ctx, constants.CtxRequestBind)
 
-	if err := ctx.BindJSON(&req); err != nil {
-		ctx.JSON(http.StatusBadRequest, mistake.New(http.StatusBadRequest))
-		return
-	}
-
-	if req.Username == "" {
+	if request.Username == "" {
 		details = append(details, mistake.MistakeDetail{
 			Error:       "INVALID_USERNAME",
 			Description: "username should not be empty or invalid",
@@ -43,7 +38,7 @@ func NewUser(ctx *gin.Context) {
 		})
 	}
 
-	if req.Password == "" {
+	if request.Password == "" {
 		details = append(details, mistake.MistakeDetail{
 			Error:       "INVALID_PASSWORD",
 			Description: "password should not be empty or invalid",
@@ -55,12 +50,12 @@ func NewUser(ctx *gin.Context) {
 	}
 
 	if len(details) != 0 {
-		ctx.JSON(http.StatusBadRequest, mistake.New(http.StatusBadRequest, details...))
+		utils.ContextAbortWithMistake(ctx, http.StatusBadRequest, details...)
 		return
 	}
 
-	if req.Role == "" {
-		req.Role = Basic
+	if request.Role == "" {
+		request.Role = Basic
 	}
 
 	user := User{
@@ -68,14 +63,13 @@ func NewUser(ctx *gin.Context) {
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 		DeletedAt: gorm.DeletedAt{},
-		Username:  req.Username,
-		Password:  utils.MultipassHash(HashSalt+req.Password, HashPass),
-		Role:      req.Role,
+		Username:  request.Username,
+		Password:  utils.MultipassHash(HashSalt+request.Password, HashPass),
+		Role:      request.Role,
 	}
 
 	if err := db.Create(&user).Error; err != nil {
-		log.Println("an error occurred while saving user", err)
-		ctx.JSON(http.StatusInternalServerError, mistake.New(http.StatusInternalServerError))
+		utils.ContextAbortWithError(ctx, err)
 		return
 	}
 
@@ -83,15 +77,10 @@ func NewUser(ctx *gin.Context) {
 }
 
 func UpdateUser(ctx *gin.Context) {
-	var request UpdateUserRequest
-	db := *utils.ContextGetT[*gorm.DB](ctx, "welsh_db")
-	authenticated := utils.ContextGetT[User](ctx, "welsh_user")
-	user := utils.ContextGetT[User](ctx, "welsh_uri_bind")
-
-	if err := ctx.ShouldBindJSON(&request); err != nil {
-		ctx.JSON(http.StatusBadRequest, mistake.New(http.StatusBadRequest))
-		return
-	}
+	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
+	authenticated := utils.ContextGet[User](ctx, constants.CtxUser)
+	user := utils.ContextGet[User](ctx, constants.CtxUriBind)
+	request := utils.ContextGet[UpdateUserRequest](ctx, constants.CtxRequestBind)
 
 	if request.Password != nil {
 		user.Password = utils.MultipassHash(HashSalt+*request.Password, HashPass)
@@ -99,15 +88,15 @@ func UpdateUser(ctx *gin.Context) {
 
 	if request.Role != nil {
 		if authenticated.Role != Admin {
-			ctx.JSON(http.StatusForbidden, mistake.New(http.StatusForbidden))
+			utils.ContextAbortWithMistake(ctx, http.StatusForbidden)
 			return
 		}
 
 		user.Role = *request.Role
 	}
 
-	if db.Save(&user).Error != nil {
-		ctx.JSON(http.StatusInternalServerError, mistake.New(http.StatusInternalServerError))
+	if err := db.Save(&user).Error; err != nil {
+		utils.ContextAbortWithError(ctx, err)
 		return
 	}
 
@@ -115,11 +104,11 @@ func UpdateUser(ctx *gin.Context) {
 }
 
 func DeleteUser(ctx *gin.Context) {
-	db := *utils.ContextGetT[*gorm.DB](ctx, "welsh_db")
-	user := utils.ContextGetT[User](ctx, "welsh_uri_bind")
+	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
+	user := utils.ContextGet[User](ctx, constants.CtxUriBind)
 
-	if db.Delete(&user).Error != nil {
-		ctx.JSON(http.StatusInternalServerError, mistake.New(http.StatusInternalServerError))
+	if err := db.Delete(&user).Error; err != nil {
+		utils.ContextAbortWithError(ctx, err)
 		return
 	}
 

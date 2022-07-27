@@ -11,9 +11,9 @@ import (
 
 	"github.com/google/uuid"
 	"gitlab.com/alegent/welsh-academy/configurations"
-	"gitlab.com/alegent/welsh-academy/constants"
 	"gitlab.com/alegent/welsh-academy/ingredients"
 	"gitlab.com/alegent/welsh-academy/mistake"
+	"gitlab.com/alegent/welsh-academy/tests"
 	"gitlab.com/alegent/welsh-academy/utils"
 )
 
@@ -30,8 +30,8 @@ func TestGetIngredients(t *testing.T) {
 		{
 			name: "should retrieve ingredients lists",
 			expected: []ingredients.Ingredient{
-				constants.BreadBunIngredient,
-				constants.CheddarIngredient,
+				tests.BreadBunIngredient,
+				tests.CheddarIngredient,
 			},
 		},
 		{
@@ -40,7 +40,7 @@ func TestGetIngredients(t *testing.T) {
 				"length": "1",
 			},
 			expected: []ingredients.Ingredient{
-				constants.BreadBunIngredient,
+				tests.BreadBunIngredient,
 			},
 		},
 		{
@@ -50,7 +50,7 @@ func TestGetIngredients(t *testing.T) {
 				"offset": "2",
 			},
 			expected: []ingredients.Ingredient{
-				constants.CheddarIngredient,
+				tests.CheddarIngredient,
 			},
 		},
 		{
@@ -59,7 +59,7 @@ func TestGetIngredients(t *testing.T) {
 				"s": "ched",
 			},
 			expected: []ingredients.Ingredient{
-				constants.CheddarIngredient,
+				tests.CheddarIngredient,
 			},
 		},
 	}
@@ -105,8 +105,8 @@ func TestGetIngredient(t *testing.T) {
 		{
 			name:     "should retrieve an ingredient",
 			status:   http.StatusOK,
-			id:       constants.BreadBunIngredient.ID.String(),
-			expected: constants.BreadBunIngredient,
+			id:       tests.BreadBunIngredient.ID,
+			expected: tests.BreadBunIngredient,
 		},
 		{
 			name:    "should return a not found mistake",
@@ -139,7 +139,7 @@ func TestGetIngredient(t *testing.T) {
 			var response mistake.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			mistake.AssertMistake(t, tc.mistake, response)
+			tests.AssertMistake(t, tc.mistake, response)
 		})
 	}
 }
@@ -160,7 +160,7 @@ func TestNewIngredient(t *testing.T) {
 		{
 			name:     "should create an ingredient (cheddar lover)",
 			status:   http.StatusCreated,
-			username: constants.CheddarLoverUser.Username,
+			username: tests.CheddarLoverUser.Username,
 			request: ingredients.NewIngredientRequest{
 				Name: "Guacamole",
 				IsGlutenFree: func() *bool {
@@ -171,13 +171,13 @@ func TestNewIngredient(t *testing.T) {
 			expected: ingredients.Ingredient{
 				Name:         "Guacamole",
 				IsGlutenFree: true,
-				CreatedBy:    constants.CheddarLoverUser.ID,
+				CreatedBy:    tests.CheddarLoverUser.ID,
 			},
 		},
 		{
 			name:     "should create an ingredient (admin)",
 			status:   http.StatusCreated,
-			username: constants.AdminUser.Username,
+			username: tests.AdminUser.Username,
 			request: ingredients.NewIngredientRequest{
 				Name: "Guacamole",
 				IsGlutenFree: func() *bool {
@@ -188,20 +188,20 @@ func TestNewIngredient(t *testing.T) {
 			expected: ingredients.Ingredient{
 				Name:         "Guacamole",
 				IsGlutenFree: true,
-				CreatedBy:    constants.AdminUser.ID,
+				CreatedBy:    tests.AdminUser.ID,
 			},
 		},
 		{
 			name:     "should create a none gluten free ingredient (default)",
 			status:   http.StatusCreated,
-			username: constants.CheddarLoverUser.Username,
+			username: tests.CheddarLoverUser.Username,
 			request: ingredients.NewIngredientRequest{
 				Name: "Guacamole",
 			},
 			expected: ingredients.Ingredient{
 				Name:         "Guacamole",
 				IsGlutenFree: false,
-				CreatedBy:    constants.CheddarLoverUser.ID,
+				CreatedBy:    tests.CheddarLoverUser.ID,
 			},
 		},
 		{
@@ -218,13 +218,13 @@ func TestNewIngredient(t *testing.T) {
 		{
 			name:     "should return a forbidden mistake (basic user)",
 			status:   http.StatusForbidden,
-			username: constants.BasicUser.Username,
+			username: tests.BasicUser.Username,
 			mistake:  *mistake.New(http.StatusForbidden),
 		},
 		{
 			name:     "should return a bad request mistake (invalid name)",
 			status:   http.StatusBadRequest,
-			username: constants.CheddarLoverUser.Username,
+			username: tests.CheddarLoverUser.Username,
 			request: ingredients.NewIngredientRequest{
 				Name: "",
 			},
@@ -269,7 +269,7 @@ func TestNewIngredient(t *testing.T) {
 			var response mistake.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			mistake.AssertMistake(t, tc.mistake, response)
+			tests.AssertMistake(t, tc.mistake, response)
 		})
 	}
 }
@@ -289,39 +289,39 @@ func TestDeleteIngredient(t *testing.T) {
 		{
 			name:     "should delete an ingredient (cheddar lover)",
 			status:   http.StatusNoContent,
-			username: constants.CheddarLoverUser.Username,
-			id:       constants.CheddarIngredient.ID.String(),
+			username: tests.CheddarLoverUser.Username,
+			id:       tests.CheddarIngredient.ID,
 		},
 		{
 			name:     "should delete an ingredient (admin)",
 			status:   http.StatusCreated,
-			username: constants.AdminUser.Username,
-			id:       constants.BreadBunIngredient.ID.String(),
+			username: tests.AdminUser.Username,
+			id:       tests.BreadBunIngredient.ID,
 		},
 		{
 			name:    "should return an unauthorized mistake",
 			status:  http.StatusUnauthorized,
-			id:      constants.CheddarIngredient.ID.String(),
+			id:      tests.CheddarIngredient.ID,
 			mistake: *mistake.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return an unauthorized mistake (bad auth)",
 			status:   http.StatusUnauthorized,
 			username: "some_unknown",
-			id:       constants.CheddarIngredient.ID.String(),
+			id:       tests.CheddarIngredient.ID,
 			mistake:  *mistake.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return a forbidden mistake (basic user)",
 			status:   http.StatusForbidden,
-			username: constants.BasicUser.Username,
-			id:       constants.CheddarIngredient.ID.String(),
+			username: tests.BasicUser.Username,
+			id:       tests.CheddarIngredient.ID,
 			mistake:  *mistake.New(http.StatusForbidden),
 		},
 		{
 			name:     "should return a not found mistake",
 			status:   http.StatusNotFound,
-			username: constants.CheddarLoverUser.Username,
+			username: tests.CheddarLoverUser.Username,
 			id:       uuid.NewString(),
 			mistake:  *mistake.New(http.StatusNotFound),
 		},
@@ -346,7 +346,7 @@ func TestDeleteIngredient(t *testing.T) {
 			var response mistake.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			mistake.AssertMistake(t, tc.mistake, response)
+			tests.AssertMistake(t, tc.mistake, response)
 		})
 	}
 }

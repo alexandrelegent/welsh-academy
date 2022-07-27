@@ -1,8 +1,4 @@
-// Package constants
-// This package won't exist in a "standard" application, because everything will have been configured directly in db.
-// This is here uniquely because it's a technical test, that needs some data to be quickly up and running.
-// It's also make testing incredibly easy, which time saved on my hand
-package constants
+package tests
 
 import (
 	"time"
