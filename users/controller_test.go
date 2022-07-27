@@ -24,10 +24,6 @@ const (
 // todo test /users/:id/recipes
 
 func TestGetUser(t *testing.T) {
-	db := configurations.WelshDatabase()
-	server := configurations.WelshServer(db)
-	defer configurations.CloseDatabase(db)
-
 	tcs := []struct {
 		name     string
 		status   int
@@ -88,6 +84,10 @@ func TestGetUser(t *testing.T) {
 
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
+			db := configurations.WelshDatabase()
+			server := configurations.WelshServer(db)
+			defer configurations.CloseDatabase(db)
+
 			endpoint := fmt.Sprintf("/users/%s", tc.id)
 			req, err := http.NewRequest(http.MethodGet, endpoint, nil)
 			assert.NoError(t, err)
@@ -124,10 +124,6 @@ func TestGetUser(t *testing.T) {
 }
 
 func TestNewUser(t *testing.T) {
-	db := configurations.WelshDatabase()
-	server := configurations.WelshServer(db)
-	defer configurations.CloseDatabase(db)
-
 	tcs := []struct {
 		name     string
 		status   int
@@ -248,6 +244,10 @@ func TestNewUser(t *testing.T) {
 
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
+			db := configurations.WelshDatabase()
+			server := configurations.WelshServer(db)
+			defer configurations.CloseDatabase(db)
+
 			body, err := json.Marshal(tc.request)
 			assert.NoError(t, err)
 
@@ -286,10 +286,6 @@ func TestNewUser(t *testing.T) {
 }
 
 func TestUpdateUser(t *testing.T) {
-	db := configurations.WelshDatabase()
-	server := configurations.WelshServer(db)
-	defer configurations.CloseDatabase(db)
-
 	tcs := []struct {
 		name     string
 		status   int
@@ -369,6 +365,10 @@ func TestUpdateUser(t *testing.T) {
 
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
+			db := configurations.WelshDatabase()
+			server := configurations.WelshServer(db)
+			defer configurations.CloseDatabase(db)
+
 			body, err := json.Marshal(tc.request)
 			assert.NoError(t, err)
 
@@ -408,10 +408,6 @@ func TestUpdateUser(t *testing.T) {
 }
 
 func TestDeleteUser(t *testing.T) {
-	db := configurations.WelshDatabase()
-	server := configurations.WelshServer(db)
-	defer configurations.CloseDatabase(db)
-
 	tcs := []struct {
 		name     string
 		status   int
@@ -456,6 +452,10 @@ func TestDeleteUser(t *testing.T) {
 
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
+			db := configurations.WelshDatabase()
+			server := configurations.WelshServer(db)
+			defer configurations.CloseDatabase(db)
+
 			endpoint := fmt.Sprintf("/users/%s", tc.id)
 			req, err := http.NewRequest(http.MethodPut, endpoint, nil)
 			assert.NoError(t, err)

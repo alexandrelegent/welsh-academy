@@ -11,12 +11,15 @@ import (
 	"strings"
 )
 
+const CtxUser = "user"
+
 // AuthMiddleware
 // This is an authentication middleware that (really) quickly parse the authorization header,
 // and try to find a user that have a corresponding username and hash password
 //
 // Note: I was wishing to use the `gin.BasicAuth` middleware instead, but it's seem too much basic (punch unintended)
 // to handle properly a list of always growing, database saved, users.
+// todo can probably be more concise
 func AuthMiddleware(db *gorm.DB) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		authorization := ctx.GetHeader("authorization")
@@ -68,5 +71,7 @@ func AuthMiddleware(db *gorm.DB) gin.HandlerFunc {
 			ctx.AbortWithStatusJSON(http.StatusUnauthorized, mistake.New(http.StatusUnauthorized))
 			return
 		}
+
+		ctx.Set(CtxUser, user)
 	}
 }

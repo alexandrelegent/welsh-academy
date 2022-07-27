@@ -12,6 +12,9 @@
   online recipe website, we don't have to create an account to this there content.
 * I make a lot of "testing" constants into the package constants, however in a real world applications, this would not
   exist.
+* Multiple things bugs me in Go, but especially the fact that we can pass a pointer of anything (including a somewhat
+  local variable) and move it basically anywhere. I'd like to know how the runtime manage all that memory, and I'm
+  suspecting that some of it will eventually leak in my program.
 
 ### Dependencies
 

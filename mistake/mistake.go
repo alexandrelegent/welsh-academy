@@ -88,7 +88,10 @@ func AssertMistake(t *testing.T, expected, actual Mistake) {
 			return detail.Error == ex.Error
 		})
 
-		assert.NotNil(t, ac)
+		if !assert.NotNil(t, ac) {
+			continue
+		}
+
 		assert.Equal(t, ex.Error, ac.Error)
 		assert.Equal(t, ex.Description, ac.Description)
 		assert.Equal(t, ex.Field, ac.Field)

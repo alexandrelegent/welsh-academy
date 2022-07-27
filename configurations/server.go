@@ -21,10 +21,11 @@ func WelshServer(db *gorm.DB) *gin.Engine {
 	})
 
 	dbGroup := server.Group("", func(ctx *gin.Context) {
+		// todo i'm pretty that is not right ... it should be residing beside a mutex or an arc of some sort ...
 		ctx.Set(CtxDb, db)
 	})
 
 	authGroup := dbGroup.Group("", middlewares.AuthMiddleware(db))
-	authGroup.POST("/users", users.NewUser)
+	authGroup.POST("/users", middlewares.RoleMiddleware(false, users.Admin), users.NewUser)
 	return server
 }
