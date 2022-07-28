@@ -18,10 +18,6 @@ import (
 )
 
 func TestGetIngredients(t *testing.T) {
-	db := configurations.WelshDatabase()
-	server := configurations.WelshServer(db)
-	defer configurations.CloseDatabase(db)
-
 	tcs := []struct {
 		name     string
 		queries  map[string]string
@@ -32,6 +28,8 @@ func TestGetIngredients(t *testing.T) {
 			expected: []ingredients.Ingredient{
 				tests.BreadBunIngredient,
 				tests.CheddarIngredient,
+				tests.FriesIngredient,
+				tests.SteakIngredient,
 			},
 		},
 		{
@@ -40,7 +38,7 @@ func TestGetIngredients(t *testing.T) {
 				"length": "1",
 			},
 			expected: []ingredients.Ingredient{
-				tests.BreadBunIngredient,
+				tests.CheddarIngredient,
 			},
 		},
 		{
@@ -50,7 +48,7 @@ func TestGetIngredients(t *testing.T) {
 				"offset": "2",
 			},
 			expected: []ingredients.Ingredient{
-				tests.CheddarIngredient,
+				tests.BreadBunIngredient,
 			},
 		},
 		{
@@ -66,9 +64,20 @@ func TestGetIngredients(t *testing.T) {
 
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
+			db := configurations.WelshDatabase()
+			server := configurations.WelshServer(db)
+			defer configurations.CloseDatabase(db)
+
 			req, err := http.NewRequest(http.MethodGet, "/ingredients", nil)
 			assert.NoError(t, err)
 
+			queries := req.URL.Query()
+
+			for key, value := range tc.queries {
+				queries.Add(key, value)
+			}
+
+			req.URL.RawQuery = queries.Encode()
 			res := httptest.NewRecorder()
 			server.ServeHTTP(res, req)
 
@@ -78,6 +87,7 @@ func TestGetIngredients(t *testing.T) {
 			var responses []ingredients.IngredientResponse
 			err = json.Unmarshal(res.Body.Bytes(), &responses)
 			assert.NoError(t, err)
+			assert.Equal(t, len(tc.expected), len(responses))
 
 			for _, expected := range tc.expected {
 				actual := utils.First(responses, func(ingredient ingredients.IngredientResponse) bool {
@@ -91,10 +101,6 @@ func TestGetIngredients(t *testing.T) {
 }
 
 func TestGetIngredient(t *testing.T) {
-	db := configurations.WelshDatabase()
-	server := configurations.WelshServer(db)
-	defer configurations.CloseDatabase(db)
-
 	tcs := []struct {
 		name     string
 		status   int
@@ -118,6 +124,10 @@ func TestGetIngredient(t *testing.T) {
 
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
+			db := configurations.WelshDatabase()
+			server := configurations.WelshServer(db)
+			defer configurations.CloseDatabase(db)
+
 			endpoint := fmt.Sprintf("/ingredients/%s", tc.id)
 			req, err := http.NewRequest(http.MethodGet, endpoint, nil)
 			assert.NoError(t, err)
@@ -145,10 +155,6 @@ func TestGetIngredient(t *testing.T) {
 }
 
 func TestNewIngredient(t *testing.T) {
-	db := configurations.WelshDatabase()
-	server := configurations.WelshServer(db)
-	defer configurations.CloseDatabase(db)
-
 	tcs := []struct {
 		name     string
 		status   int
@@ -241,6 +247,10 @@ func TestNewIngredient(t *testing.T) {
 
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
+			db := configurations.WelshDatabase()
+			server := configurations.WelshServer(db)
+			defer configurations.CloseDatabase(db)
+
 			body, err := json.Marshal(tc.request)
 			assert.NoError(t, err)
 
@@ -260,7 +270,7 @@ func TestNewIngredient(t *testing.T) {
 				assertIngredientResponse(t, tc.expected, response)
 
 				var ingredient ingredients.Ingredient
-				result := db.First(&ingredient, response.ID)
+				result := db.Where(ingredients.Ingredient{ID: response.ID}).First(&ingredient)
 				assert.NoError(t, result.Error)
 				assertIngredient(t, tc.expected, ingredient)
 				return
@@ -275,10 +285,6 @@ func TestNewIngredient(t *testing.T) {
 }
 
 func TestDeleteIngredient(t *testing.T) {
-	db := configurations.WelshDatabase()
-	server := configurations.WelshServer(db)
-	defer configurations.CloseDatabase(db)
-
 	tcs := []struct {
 		name     string
 		status   int
@@ -329,6 +335,10 @@ func TestDeleteIngredient(t *testing.T) {
 
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
+			db := configurations.WelshDatabase()
+			server := configurations.WelshServer(db)
+			defer configurations.CloseDatabase(db)
+
 			endpoint := fmt.Sprintf("/ingredients/%s", tc.id)
 			req, err := http.NewRequest(http.MethodPost, endpoint, nil)
 			assert.NoError(t, err)

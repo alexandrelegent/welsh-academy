@@ -1,8 +1,56 @@
 package ingredients
 
-import "github.com/gin-gonic/gin"
+import (
+	"fmt"
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"gitlab.com/alegent/welsh-academy/constants"
+	"gitlab.com/alegent/welsh-academy/middlewares"
+	"gitlab.com/alegent/welsh-academy/users"
+	"gitlab.com/alegent/welsh-academy/utils"
+	"gorm.io/gorm"
+	"net/http"
+	"time"
+)
 
-func GetIngredients(ctx *gin.Context)   {}
-func GetIngredient(ctx *gin.Context)    {}
-func NewIngredient(ctx *gin.Context)    {}
-func DeleteIngredient(ctx *gin.Context) {}
+func GetIngredients(ctx *gin.Context) {
+	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
+	page := utils.ContextGet[middlewares.Page](ctx, constants.CtxPageBind)
+
+	var ingredients []Ingredient
+	query := db.Limit(page.Length)
+	query = query.Offset(page.Offset)
+	query = query.Order("created_at asc")
+	query = query.Where("name like ?", fmt.Sprintf("%%%s%%", ctx.Query("s")))
+
+	if err := query.Find(&ingredients).Error; err != nil {
+		utils.ContextAbortWithError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, utils.Map(ingredients, IngredientResponseFromIngredient))
+}
+
+func GetIngredient(ctx *gin.Context) {
+	ingredient := utils.ContextGet[Ingredient](ctx, constants.CtxUriBind)
+	ctx.JSON(http.StatusOK, IngredientResponseFromIngredient(ingredient))
+}
+
+func NewIngredient(ctx *gin.Context) {
+	user := utils.ContextGet[users.User](ctx, constants.CtxUser)
+	ingredient := Ingredient{
+		ID:           uuid.NewString(),
+		CreatedAt:    time.Now(),
+		UpdatedAt:    time.Now(),
+		DeletedAt:    gorm.DeletedAt{},
+		Name:         "some",
+		IsGlutenFree: false,
+		CreatedBy:    user.ID,
+	}
+
+	ctx.JSON(http.StatusCreated, IngredientResponseFromIngredient(&ingredient))
+}
+
+func DeleteIngredient(ctx *gin.Context) {
+	ctx.Status(http.StatusNoContent)
+}

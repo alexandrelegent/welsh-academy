@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 )
 
-var CheeseBurgerRecipies = recipes.Recipe{
+var CheeseBurgerRecipe = recipes.Recipe{
 	ID:        uuid.NewString(),
 	CreatedAt: time.Now(),
 	UpdatedAt: time.Now(),

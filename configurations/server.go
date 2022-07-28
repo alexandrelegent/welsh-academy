@@ -65,6 +65,7 @@ func WelshServer(db *gorm.DB) *gin.Engine {
 	{
 		group.GET(
 			"/ingredients",
+			middlewares.PageBind,
 			ingredients.GetIngredients,
 		)
 
