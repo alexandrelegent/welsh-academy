@@ -415,6 +415,7 @@ func TestUpdateUser(t *testing.T) {
 
 			var response mistake.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
+			assert.NoError(t, err)
 			tests.AssertMistake(t, tc.mistake, response)
 		})
 	}

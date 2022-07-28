@@ -3,8 +3,10 @@ package ingredients_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/stretchr/testify/assert"
+	"gorm.io/gorm"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -257,6 +259,10 @@ func TestNewIngredient(t *testing.T) {
 			req, err := http.NewRequest(http.MethodPost, "/ingredients", bytes.NewBuffer(body))
 			assert.NoError(t, err)
 
+			if tc.username != "" {
+				req.SetBasicAuth(tc.username, tests.Password)
+			}
+
 			res := httptest.NewRecorder()
 			server.ServeHTTP(res, req)
 
@@ -300,7 +306,7 @@ func TestDeleteIngredient(t *testing.T) {
 		},
 		{
 			name:     "should delete an ingredient (admin)",
-			status:   http.StatusCreated,
+			status:   http.StatusNoContent,
 			username: tests.AdminUser.Username,
 			id:       tests.BreadBunIngredient.ID,
 		},
@@ -340,8 +346,12 @@ func TestDeleteIngredient(t *testing.T) {
 			defer configurations.CloseDatabase(db)
 
 			endpoint := fmt.Sprintf("/ingredients/%s", tc.id)
-			req, err := http.NewRequest(http.MethodPost, endpoint, nil)
+			req, err := http.NewRequest(http.MethodDelete, endpoint, nil)
 			assert.NoError(t, err)
+
+			if tc.username != "" {
+				req.SetBasicAuth(tc.username, tests.Password)
+			}
 
 			res := httptest.NewRecorder()
 			server.ServeHTTP(res, req)
@@ -350,6 +360,12 @@ func TestDeleteIngredient(t *testing.T) {
 			assert.Equal(t, tc.status, status)
 
 			if tc.status == http.StatusNoContent {
+				var ingredient ingredients.Ingredient
+				result := db.Where(ingredients.Ingredient{ID: tc.id}).First(&ingredient)
+				assert.True(t, errors.Is(result.Error, gorm.ErrRecordNotFound))
+
+				exist := db.Unscoped().Where(ingredients.Ingredient{ID: tc.id}).First(&ingredient)
+				assert.NoError(t, exist.Error)
 				return
 			}
 

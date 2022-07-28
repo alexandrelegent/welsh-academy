@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 	"gitlab.com/alegent/welsh-academy/constants"
 	"gitlab.com/alegent/welsh-academy/middlewares"
+	"gitlab.com/alegent/welsh-academy/mistake"
 	"gitlab.com/alegent/welsh-academy/users"
 	"gitlab.com/alegent/welsh-academy/utils"
 	"gorm.io/gorm"
@@ -37,20 +38,54 @@ func GetIngredient(ctx *gin.Context) {
 }
 
 func NewIngredient(ctx *gin.Context) {
+	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
 	user := utils.ContextGet[users.User](ctx, constants.CtxUser)
+	request := utils.ContextGet[NewIngredientRequest](ctx, constants.CtxRequestBind)
+
+	if request.Name == "" {
+		utils.ContextAbortWithMistake(ctx, http.StatusBadRequest, mistake.MistakeDetail{
+			Error:       "INVALID_NAME",
+			Description: "'name' cannot be empty or invalid",
+			Field: func() *string {
+				field := "name"
+				return &field
+			}(),
+		})
+
+		return
+	}
+
+	if request.IsGlutenFree == nil {
+		glutenFree := false
+		request.IsGlutenFree = &glutenFree
+	}
+
 	ingredient := Ingredient{
 		ID:           uuid.NewString(),
 		CreatedAt:    time.Now(),
 		UpdatedAt:    time.Now(),
 		DeletedAt:    gorm.DeletedAt{},
-		Name:         "some",
-		IsGlutenFree: false,
+		Name:         request.Name,
+		IsGlutenFree: *request.IsGlutenFree,
 		CreatedBy:    user.ID,
+	}
+
+	if err := db.Create(&ingredient).Error; err != nil {
+		utils.ContextAbortWithError(ctx, err)
+		return
 	}
 
 	ctx.JSON(http.StatusCreated, IngredientResponseFromIngredient(&ingredient))
 }
 
 func DeleteIngredient(ctx *gin.Context) {
+	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
+	ingredient := utils.ContextGet[Ingredient](ctx, constants.CtxUriBind)
+
+	if err := db.Delete(&ingredient).Error; err != nil {
+		utils.ContextAbortWithError(ctx, err)
+		return
+	}
+
 	ctx.Status(http.StatusNoContent)
 }

@@ -27,8 +27,6 @@ const (
 	InternalServerError MistakeError = "INTERNAL_SERVER_ERROR"
 )
 
-// todo: make constant for basic type
-
 func New(status int, details ...MistakeDetail) (mistake *Mistake) {
 	if details == nil {
 		details = []MistakeDetail{}

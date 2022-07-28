@@ -79,6 +79,7 @@ func WelshServer(db *gorm.DB) *gin.Engine {
 			"/ingredients",
 			middlewares.Authentication(db),
 			middlewares.Role(false, users.CheddarLover, users.Admin),
+			middlewares.RequestBind[ingredients.NewIngredientRequest],
 			ingredients.NewIngredient,
 		)
 
