@@ -136,7 +136,7 @@ func TestGetIngredients(t *testing.T) {
 					return expected.ID == ingredient.ID
 				})
 
-				assertIngredientResponse(t, expected, *actual)
+				AssertIngredientResponse(t, &expected, actual)
 			}
 		})
 	}
@@ -184,14 +184,14 @@ func TestGetIngredient(t *testing.T) {
 				var response views.IngredientResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				assertIngredientResponse(t, tc.expected, response)
+				AssertIngredientResponse(t, &tc.expected, &response)
 				return
 			}
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -313,19 +313,19 @@ func TestNewIngredient(t *testing.T) {
 				var response views.IngredientResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				assertIngredientResponse(t, tc.expected, response)
+				AssertIngredientResponse(t, &tc.expected, &response)
 
 				var ingredient models.Ingredient
 				result := db.Where(models.Ingredient{ID: response.ID}).First(&ingredient)
 				assert.NoError(t, result.Error)
-				assertIngredient(t, tc.expected, ingredient)
+				AssertIngredient(t, &tc.expected, &ingredient)
 				return
 			}
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -412,19 +412,7 @@ func TestDeleteIngredient(t *testing.T) {
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, &tc.mistake, &response)
 		})
 	}
-}
-
-func assertIngredient(t *testing.T, expected, actual models.Ingredient) {
-	assert.Equal(t, expected.Name, actual.Name)
-	assert.Equal(t, expected.IsGlutenFree, actual.IsGlutenFree)
-	assert.Equal(t, expected.CreatedBy, actual.CreatedBy)
-}
-
-func assertIngredientResponse(t *testing.T, expected models.Ingredient, actual views.IngredientResponse) {
-	assert.Equal(t, expected.Name, actual.Name)
-	assert.Equal(t, expected.IsGlutenFree, actual.IsGlutenFree)
-	assert.Equal(t, expected.CreatedBy, actual.CreatedBy)
 }

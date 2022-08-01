@@ -32,6 +32,9 @@ var AdminUser = models.User{
 	Username:  "admin",
 	Password:  HashPassword,
 	Role:      constants.Admin,
+	StarRecipes: []models.Recipe{
+		CheeseBurgerRecipe,
+	},
 }
 
 var CheddarLoverUser = models.User{
@@ -42,6 +45,9 @@ var CheddarLoverUser = models.User{
 	Username:  "cheddar_lover",
 	Password:  HashPassword,
 	Role:      constants.CheddarLover,
+	StarRecipes: []models.Recipe{
+		CheeseBurgerRecipe,
+	},
 }
 
 var BasicUser = models.User{
@@ -52,6 +58,9 @@ var BasicUser = models.User{
 	Username:  "basic",
 	Password:  HashPassword,
 	Role:      constants.Basic,
+	StarRecipes: []models.Recipe{
+		CheeseBurgerRecipe,
+	},
 }
 
 // todo test /users/:id/starred
@@ -140,19 +149,19 @@ func TestGetUser(t *testing.T) {
 				var response views.UserResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				assertUserResponse(t, tc.expected, response)
+				AssertUserResponse(t, &tc.expected, &response)
 
 				var user models.User
 				result := db.Where(models.User{ID: response.ID}).First(&user)
 				assert.NoError(t, result.Error)
-				assertUser(t, tc.expected, user)
+				AssertUser(t, &tc.expected, &user)
 
 				return
 			}
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
-			AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -302,19 +311,19 @@ func TestNewUser(t *testing.T) {
 				var response views.UserResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				assertUserResponse(t, tc.expected, response)
+				AssertUserResponse(t, &tc.expected, &response)
 
 				var user models.User
 				result := db.Where(models.User{ID: response.ID}).First(&user)
 				assert.NoError(t, result.Error)
-				assertUser(t, tc.expected, user)
+				AssertUser(t, &tc.expected, &user)
 
 				return
 			}
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
-			AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -437,12 +446,12 @@ func TestUpdateUser(t *testing.T) {
 				var response views.UserResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				assertUserResponse(t, tc.expected, response)
+				AssertUserResponse(t, &tc.expected, &response)
 
 				var user models.User
 				db = db.Where(models.User{ID: response.ID}).First(&user)
 				assert.NoError(t, db.Error)
-				assertUser(t, tc.expected, user)
+				AssertUser(t, &tc.expected, &user)
 
 				return
 			}
@@ -450,7 +459,7 @@ func TestUpdateUser(t *testing.T) {
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -528,18 +537,7 @@ func TestDeleteUser(t *testing.T) {
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
-			AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, &tc.mistake, &response)
 		})
 	}
-}
-
-func assertUser(t *testing.T, expected, actual models.User) {
-	assert.Equal(t, expected.Username, actual.Username)
-	assert.Equal(t, expected.Password, actual.Password)
-	assert.Equal(t, expected.Role, actual.Role)
-}
-
-func assertUserResponse(t *testing.T, expected models.User, actual views.UserResponse) {
-	assert.Equal(t, expected.Username, actual.Username)
-	assert.Equal(t, expected.Role, actual.Role)
 }

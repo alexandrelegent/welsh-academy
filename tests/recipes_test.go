@@ -175,7 +175,7 @@ func TestGetRecipes(t *testing.T) {
 					return expected.ID == recipe.ID
 				})
 
-				assertRecipeResponse(t, expected, *actual)
+				AssertRecipeResponse(t, &expected, actual)
 			}
 		})
 	}
@@ -223,14 +223,14 @@ func TestGetRecipe(t *testing.T) {
 				var response views.RecipeResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				assertRecipeResponse(t, tc.expected, response)
+				AssertRecipeResponse(t, &tc.expected, &response)
 				return
 			}
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -378,25 +378,145 @@ func TestNewRecipe(t *testing.T) {
 				var response views.RecipeResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				assertRecipeResponse(t, tc.expected, response)
+				AssertRecipeResponse(t, &tc.expected, &response)
 
 				var recipe models.Recipe
 				result := db.First(&recipe, response.ID)
 				assert.NoError(t, result.Error)
-				assertRecipe(t, tc.expected, recipe)
+				AssertRecipe(t, &tc.expected, &recipe)
 				return
 			}
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
 
 func TestUpdateRecipe(t *testing.T) {
+	tcs := []struct {
+		name     string
+		status   int
+		username string
+		id       string
+		request  views.UpdateRecipeRequest
+		expected models.Recipe
+		mistake  views.Mistake
+	}{
+		{
+			name:     "should update description",
+			status:   http.StatusOK,
+			username: CheddarLoverUser.Username,
+			id:       SteakFriesRecipe.ID,
+			request: views.UpdateRecipeRequest{
+				Description: func() *string {
+					description := "update description"
+					return &description
+				}(),
+			},
+			expected: models.Recipe{
+				ID:        SteakFriesRecipe.ID,
+				CreatedAt: SteakFriesRecipe.CreatedAt,
+				DeletedAt: SteakFriesRecipe.DeletedAt,
+				Name:      SteakFriesRecipe.Name,
+				Description: func() *string {
+					description := "update description"
+					return &description
+				}(),
+				Ingredients: SteakFriesRecipe.Ingredients,
+				CreatedBy:   SteakFriesRecipe.CreatedBy,
+			},
+		},
+		{
+			name:     "should update ingredients",
+			status:   http.StatusOK,
+			username: AdminUser.Username,
+			request: views.UpdateRecipeRequest{
+				Ingredients: []string{
+					SteakIngredient.ID,
+				},
+			},
+			expected: models.Recipe{
+				ID:          SteakFriesRecipe.ID,
+				CreatedAt:   SteakFriesRecipe.CreatedAt,
+				DeletedAt:   SteakFriesRecipe.DeletedAt,
+				Name:        SteakFriesRecipe.Name,
+				Description: SteakFriesRecipe.Description,
+				Ingredients: []models.Ingredient{
+					SteakIngredient,
+				},
+				CreatedBy: SteakFriesRecipe.CreatedBy,
+			},
+		},
+		{
+			name:    "should return an unauthorized mistake",
+			status:  http.StatusUnauthorized,
+			id:      SteakFriesRecipe.ID,
+			mistake: *views.New(http.StatusUnauthorized),
+		},
+		{
+			name:     "should return an unauthorized mistake (bad auth)",
+			status:   http.StatusUnauthorized,
+			username: "some_unknown",
+			id:       SteakFriesRecipe.ID,
+			mistake:  *views.New(http.StatusUnauthorized),
+		},
+		{
+			name:     "should return a forbidden mistake (basic user)",
+			status:   http.StatusForbidden,
+			username: BasicUser.Username,
+			id:       SteakFriesRecipe.ID,
+			mistake:  *views.New(http.StatusForbidden),
+		},
+		{
+			name:     "should return a not found mistake",
+			status:   http.StatusNotFound,
+			username: CheddarLoverUser.Username,
+			id:       uuid.NewString(),
+			mistake:  *views.New(http.StatusNotFound),
+		},
+	}
 
+	for _, tc := range tcs {
+		t.Run(tc.name, func(t *testing.T) {
+			db := configurations.WelshDatabase()
+			server := configurations.WelshServer(db)
+			defer configurations.CloseDatabase(db)
+
+			body, err := json.Marshal(tc.request)
+			assert.NoError(t, err)
+
+			endpoint := fmt.Sprintf("/recipes/%s", tc.id)
+			req, err := http.NewRequest(http.MethodPut, endpoint, bytes.NewBuffer(body))
+			assert.NoError(t, err)
+
+			res := httptest.NewRecorder()
+			server.ServeHTTP(res, req)
+
+			status := res.Result().StatusCode
+			assert.Equal(t, tc.status, status)
+
+			if tc.status == http.StatusOK {
+				var response views.RecipeResponse
+				err = json.Unmarshal(res.Body.Bytes(), &response)
+				assert.NoError(t, err)
+				AssertRecipeResponse(t, &tc.expected, &response)
+
+				var recipe models.Recipe
+				result := db.First(&recipe, response.ID)
+				assert.NoError(t, result.Error)
+				AssertRecipe(t, &tc.expected, &recipe)
+				return
+			}
+
+			var response views.Mistake
+			err = json.Unmarshal(res.Body.Bytes(), &response)
+			assert.NoError(t, err)
+			AssertMistake(t, &tc.mistake, &response)
+		})
+	}
 }
 
 func TestDeleteRecipe(t *testing.T) {
@@ -477,7 +597,7 @@ func TestDeleteRecipe(t *testing.T) {
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -489,7 +609,46 @@ func TestStarRecipe(t *testing.T) {
 		status   int
 		username string
 		mistake  views.Mistake
-	}{}
+	}{
+		{
+			name:     "should star recipe (basic)",
+			id:       SteakFriesRecipe.ID,
+			status:   http.StatusNoContent,
+			username: BasicUser.Username,
+		},
+		{
+			name:     "should star recipe (cheddar lover)",
+			id:       SteakFriesRecipe.ID,
+			status:   http.StatusNoContent,
+			username: CheddarLoverUser.Username,
+		},
+		{
+			name:     "should star recipe (admin)",
+			id:       SteakFriesRecipe.ID,
+			status:   http.StatusNoContent,
+			username: AdminUser.Username,
+		},
+		{
+			name:    "should return an unauthorized mistake",
+			status:  http.StatusUnauthorized,
+			id:      SteakFriesRecipe.ID,
+			mistake: *views.New(http.StatusUnauthorized),
+		},
+		{
+			name:     "should return an unauthorized mistake (bad auth)",
+			status:   http.StatusUnauthorized,
+			username: "some_unknown",
+			id:       SteakFriesRecipe.ID,
+			mistake:  *views.New(http.StatusUnauthorized),
+		},
+		{
+			name:     "should return a not found mistake",
+			status:   http.StatusNotFound,
+			username: CheddarLoverUser.Username,
+			id:       uuid.NewString(),
+			mistake:  *views.New(http.StatusNotFound),
+		},
+	}
 
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
@@ -512,34 +671,103 @@ func TestStarRecipe(t *testing.T) {
 				db := db.Where(models.User{Username: tc.username}).First(&user)
 				assert.NoError(t, db.Error)
 
-				//recipe := utils.First(user.StarRecipes, func(recipe *models) bool {
-				//	return recipe.ID == tc.id
-				//})
+				recipe := utils.First(user.StarRecipes, func(recipe *models.Recipe) bool {
+					return recipe.ID == tc.id
+				})
 
-				//assert.NotNil(t, recipe)
+				assert.NotNil(t, recipe)
 				return
 			}
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
 
 func TestUnstarRecipe(t *testing.T) {
+	tcs := []struct {
+		name     string
+		id       string
+		status   int
+		username string
+		mistake  views.Mistake
+	}{
+		{
+			name:     "should unstar recipe (basic)",
+			id:       CheeseBurgerRecipe.ID,
+			status:   http.StatusNoContent,
+			username: BasicUser.Username,
+		},
+		{
+			name:     "should unstar recipe (cheddar lover)",
+			id:       CheeseBurgerRecipe.ID,
+			status:   http.StatusNoContent,
+			username: CheddarLoverUser.Username,
+		},
+		{
+			name:     "should unstar recipe (admin)",
+			id:       CheeseBurgerRecipe.ID,
+			status:   http.StatusNoContent,
+			username: AdminUser.Username,
+		},
+		{
+			name:    "should return an unauthorized mistake",
+			status:  http.StatusUnauthorized,
+			id:      CheeseBurgerRecipe.ID,
+			mistake: *views.New(http.StatusUnauthorized),
+		},
+		{
+			name:     "should return an unauthorized mistake (bad auth)",
+			status:   http.StatusUnauthorized,
+			username: "some_unknown",
+			id:       CheeseBurgerRecipe.ID,
+			mistake:  *views.New(http.StatusUnauthorized),
+		},
+		{
+			name:     "should return a not found mistake",
+			status:   http.StatusNotFound,
+			username: CheddarLoverUser.Username,
+			id:       uuid.NewString(),
+			mistake:  *views.New(http.StatusNotFound),
+		},
+	}
 
-}
+	for _, tc := range tcs {
+		t.Run(tc.name, func(t *testing.T) {
+			db := configurations.WelshDatabase()
+			server := configurations.WelshServer(db)
+			defer configurations.CloseDatabase(db)
 
-func assertRecipe(t *testing.T, expected, actual models.Recipe) {
-	assert.Equal(t, expected.Name, actual.Name)
-	assert.Equal(t, expected.Description, actual.Description)
-	assert.Equal(t, expected.CreatedBy, actual.CreatedBy)
-}
+			endpoint := fmt.Sprintf("/recipes/%s/star", tc.id)
+			req, err := http.NewRequest(http.MethodDelete, endpoint, nil)
+			assert.NoError(t, err)
 
-func assertRecipeResponse(t *testing.T, expected models.Recipe, actual views.RecipeResponse) {
-	assert.Equal(t, expected.Name, actual.Name)
-	assert.Equal(t, expected.Description, actual.Description)
-	assert.Equal(t, expected.CreatedBy, actual.CreatedBy)
+			res := httptest.NewRecorder()
+			server.ServeHTTP(res, req)
+
+			status := res.Result().StatusCode
+			assert.Equal(t, tc.status, status)
+
+			if tc.status == http.StatusNoContent {
+				var user models.User
+				db := db.Where(models.User{Username: tc.username}).First(&user)
+				assert.NoError(t, db.Error)
+
+				recipe := utils.First(user.StarRecipes, func(recipe *models.Recipe) bool {
+					return recipe.ID == tc.id
+				})
+
+				assert.Nil(t, recipe)
+				return
+			}
+
+			var response views.Mistake
+			err = json.Unmarshal(res.Body.Bytes(), &response)
+			assert.NoError(t, err)
+			AssertMistake(t, &tc.mistake, &response)
+		})
+	}
 }
