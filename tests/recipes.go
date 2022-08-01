@@ -24,3 +24,19 @@ var CheeseBurgerRecipe = recipes.Recipe{
 	},
 	CreatedBy: CheddarLoverUser.ID,
 }
+
+var SteakFriesRecipe = recipes.Recipe{
+	ID:        uuid.NewString(),
+	CreatedAt: time.Now(),
+	UpdatedAt: time.Now(),
+	DeletedAt: gorm.DeletedAt{},
+	Name:      "Steak Fries",
+	Description: func() *string {
+		description := "Steak, fries, happiness"
+		return &description
+	}(),
+	Ingredients: []ingredients.Ingredient{
+		SteakIngredient, FriesIngredient,
+	},
+	CreatedBy: CheddarLoverUser.ID,
+}

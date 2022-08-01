@@ -36,6 +36,7 @@ func WelshDatabase() *gorm.DB {
 	insert(db, tests.SteakIngredient)
 	insert(db, tests.FriesIngredient)
 	insert(db, tests.CheeseBurgerRecipe)
+	insert(db, tests.SteakFriesRecipe)
 	return db
 }
 

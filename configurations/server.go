@@ -95,6 +95,7 @@ func WelshServer(db *gorm.DB) *gin.Engine {
 	{
 		group.GET(
 			"/recipes",
+			middlewares.PageBind,
 			recipes.GetRecipes,
 		)
 
@@ -108,6 +109,7 @@ func WelshServer(db *gorm.DB) *gin.Engine {
 			"/recipes",
 			middlewares.Authentication(db),
 			middlewares.Role(false, users.CheddarLover, users.Admin),
+			middlewares.RequestBind[recipes.NewRecipeRequest],
 			recipes.NewRecipe,
 		)
 
@@ -116,6 +118,7 @@ func WelshServer(db *gorm.DB) *gin.Engine {
 			middlewares.Authentication(db),
 			middlewares.Role(false, users.CheddarLover, users.Admin),
 			middlewares.UriBind[recipes.Recipe],
+			middlewares.RequestBind[recipes.NewRecipeRequest],
 			recipes.UpdateRecipe,
 		)
 		group.DELETE(

@@ -20,7 +20,7 @@ type Recipe struct {
 }
 
 func (self *Recipe) IsGlutenFree() bool {
-	ingredient := utils.First(self.Ingredients, func(ingredient ingredients.Ingredient) bool {
+	ingredient := utils.First(self.Ingredients, func(ingredient *ingredients.Ingredient) bool {
 		return !ingredient.IsGlutenFree
 	})
 

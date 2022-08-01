@@ -17,6 +17,7 @@
   suspecting that some of it will eventually leak in my program.
 * I had troubles to define a number of constants without having dependencies cycle, therefore there probably a lot of
   strings that are duplicated in the code (to retrieve value from context for example). I know that this is bad.
+* I think dependency cycle will prevent me from having a direct links to user starred recipe has a `[]Recipe`
 
 ### Dependencies
 

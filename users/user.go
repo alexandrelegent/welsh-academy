@@ -14,4 +14,5 @@ type User struct {
 	Username  string         `gorm:"uniqueIndex"`
 	Password  string
 	Role      Role `gorm:"type=integer"`
+	//StarRecipes []recipes.Recipe `gorm:"many2many:user_has_star_recipe;"`
 }

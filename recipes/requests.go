@@ -1,11 +1,9 @@
 package recipes
 
-import "github.com/google/uuid"
-
 type NewRecipeRequest struct {
-	Name        string      `json:"name"`
-	Description *string     `json:"description"`
-	Ingredients []uuid.UUID `json:"ingredients"`
+	Name        string   `json:"name"`
+	Description *string  `json:"description"`
+	Ingredients []string `json:"ingredients"`
 }
 
 type UpdateRecipeRequest struct {

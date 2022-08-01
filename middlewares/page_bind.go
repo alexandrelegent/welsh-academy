@@ -3,13 +3,9 @@ package middlewares
 import (
 	"github.com/gin-gonic/gin"
 	"gitlab.com/alegent/welsh-academy/constants"
+	"gitlab.com/alegent/welsh-academy/utils"
 	"strconv"
 )
-
-type Page struct {
-	Length int
-	Offset int
-}
 
 func PageBind(ctx *gin.Context) {
 	length, _ := strconv.Atoi(ctx.Query("length"))
@@ -23,7 +19,7 @@ func PageBind(ctx *gin.Context) {
 		offset = 1
 	}
 
-	ctx.Set(constants.CtxPageBind, Page{
+	ctx.Set(constants.CtxPageBind, utils.Page{
 		Length: length,
 		Offset: offset - 1,
 	})

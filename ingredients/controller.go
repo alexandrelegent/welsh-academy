@@ -5,7 +5,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"gitlab.com/alegent/welsh-academy/constants"
-	"gitlab.com/alegent/welsh-academy/middlewares"
 	"gitlab.com/alegent/welsh-academy/mistake"
 	"gitlab.com/alegent/welsh-academy/users"
 	"gitlab.com/alegent/welsh-academy/utils"
@@ -16,7 +15,7 @@ import (
 
 func GetIngredients(ctx *gin.Context) {
 	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
-	page := utils.ContextGet[middlewares.Page](ctx, constants.CtxPageBind)
+	page := utils.ContextGet[utils.Page](ctx, constants.CtxPageBind)
 
 	var ingredients []Ingredient
 	query := db.Limit(page.Length)
