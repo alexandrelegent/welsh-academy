@@ -19,21 +19,6 @@ func WelshDatabase() *gorm.DB {
 		log.Fatalln("auto migration failed", err)
 	}
 
-	//insert := func(db *gorm.DB, entity any) {
-	//	if db.Create(entity).Error != nil {
-	//		log.Fatalln("error inserting entity", entity, err)
-	//	}
-	//}
-	//
-	//insert(db, tests.AdminUser)
-	//insert(db, tests.BasicUser)
-	//insert(db, tests.CheddarLoverUser)
-	//insert(db, tests.CheddarIngredient)
-	//insert(db, tests.BreadBunIngredient)
-	//insert(db, tests.SteakIngredient)
-	//insert(db, tests.FriesIngredient)
-	//insert(db, tests.CheeseBurgerRecipe)
-	//insert(db, tests.SteakFriesRecipe)
 	return db
 }
 

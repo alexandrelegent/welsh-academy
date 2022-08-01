@@ -107,8 +107,10 @@ func TestGetIngredients(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			db := configurations.WelshDatabase()
-			server := configurations.WelshServer(db)
 			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
 
 			req, err := http.NewRequest(http.MethodGet, "/ingredients", nil)
 			assert.NoError(t, err)
@@ -136,7 +138,7 @@ func TestGetIngredients(t *testing.T) {
 					return expected.ID == ingredient.ID
 				})
 
-				AssertIngredientResponse(t, &expected, actual)
+				assertIngredientResponse(t, &expected, actual)
 			}
 		})
 	}
@@ -167,8 +169,10 @@ func TestGetIngredient(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			db := configurations.WelshDatabase()
-			server := configurations.WelshServer(db)
 			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
 
 			endpoint := fmt.Sprintf("/ingredients/%s", tc.id)
 			req, err := http.NewRequest(http.MethodGet, endpoint, nil)
@@ -184,14 +188,14 @@ func TestGetIngredient(t *testing.T) {
 				var response views.IngredientResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				AssertIngredientResponse(t, &tc.expected, &response)
+				assertIngredientResponse(t, &tc.expected, &response)
 				return
 			}
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, &tc.mistake, &response)
+			assertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -290,8 +294,10 @@ func TestNewIngredient(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			db := configurations.WelshDatabase()
-			server := configurations.WelshServer(db)
 			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
 
 			body, err := json.Marshal(tc.request)
 			assert.NoError(t, err)
@@ -313,19 +319,19 @@ func TestNewIngredient(t *testing.T) {
 				var response views.IngredientResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				AssertIngredientResponse(t, &tc.expected, &response)
+				assertIngredientResponse(t, &tc.expected, &response)
 
 				var ingredient models.Ingredient
 				result := db.Where(models.Ingredient{ID: response.ID}).First(&ingredient)
 				assert.NoError(t, result.Error)
-				AssertIngredient(t, &tc.expected, &ingredient)
+				assertIngredient(t, &tc.expected, &ingredient)
 				return
 			}
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, &tc.mistake, &response)
+			assertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -382,8 +388,10 @@ func TestDeleteIngredient(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			db := configurations.WelshDatabase()
-			server := configurations.WelshServer(db)
 			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
 
 			endpoint := fmt.Sprintf("/ingredients/%s", tc.id)
 			req, err := http.NewRequest(http.MethodDelete, endpoint, nil)
@@ -412,7 +420,7 @@ func TestDeleteIngredient(t *testing.T) {
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, &tc.mistake, &response)
+			assertMistake(t, &tc.mistake, &response)
 		})
 	}
 }

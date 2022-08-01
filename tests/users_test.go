@@ -45,9 +45,6 @@ var CheddarLoverUser = models.User{
 	Username:  "cheddar_lover",
 	Password:  HashPassword,
 	Role:      constants.CheddarLover,
-	StarRecipes: []models.Recipe{
-		CheeseBurgerRecipe,
-	},
 }
 
 var BasicUser = models.User{
@@ -128,8 +125,10 @@ func TestGetUser(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			db := configurations.WelshDatabase()
-			server := configurations.WelshServer(db)
 			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
 
 			endpoint := fmt.Sprintf("/users/%s", tc.id)
 			req, err := http.NewRequest(http.MethodGet, endpoint, nil)
@@ -149,19 +148,19 @@ func TestGetUser(t *testing.T) {
 				var response views.UserResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				AssertUserResponse(t, &tc.expected, &response)
+				assertUserResponse(t, &tc.expected, &response)
 
 				var user models.User
 				result := db.Where(models.User{ID: response.ID}).First(&user)
 				assert.NoError(t, result.Error)
-				AssertUser(t, &tc.expected, &user)
+				assertUser(t, &tc.expected, &user)
 
 				return
 			}
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
-			AssertMistake(t, &tc.mistake, &response)
+			assertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -288,8 +287,10 @@ func TestNewUser(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			db := configurations.WelshDatabase()
-			server := configurations.WelshServer(db)
 			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
 
 			body, err := json.Marshal(tc.request)
 			assert.NoError(t, err)
@@ -311,19 +312,19 @@ func TestNewUser(t *testing.T) {
 				var response views.UserResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				AssertUserResponse(t, &tc.expected, &response)
+				assertUserResponse(t, &tc.expected, &response)
 
 				var user models.User
 				result := db.Where(models.User{ID: response.ID}).First(&user)
 				assert.NoError(t, result.Error)
-				AssertUser(t, &tc.expected, &user)
+				assertUser(t, &tc.expected, &user)
 
 				return
 			}
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
-			AssertMistake(t, &tc.mistake, &response)
+			assertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -422,8 +423,10 @@ func TestUpdateUser(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			db := configurations.WelshDatabase()
-			server := configurations.WelshServer(db)
 			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
 
 			body, err := json.Marshal(tc.request)
 			assert.NoError(t, err)
@@ -446,12 +449,12 @@ func TestUpdateUser(t *testing.T) {
 				var response views.UserResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				AssertUserResponse(t, &tc.expected, &response)
+				assertUserResponse(t, &tc.expected, &response)
 
 				var user models.User
 				db = db.Where(models.User{ID: response.ID}).First(&user)
 				assert.NoError(t, db.Error)
-				AssertUser(t, &tc.expected, &user)
+				assertUser(t, &tc.expected, &user)
 
 				return
 			}
@@ -459,7 +462,7 @@ func TestUpdateUser(t *testing.T) {
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, &tc.mistake, &response)
+			assertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -510,8 +513,10 @@ func TestDeleteUser(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			db := configurations.WelshDatabase()
-			server := configurations.WelshServer(db)
 			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
 
 			endpoint := fmt.Sprintf("/users/%s", tc.id)
 			req, err := http.NewRequest(http.MethodDelete, endpoint, nil)
@@ -537,7 +542,7 @@ func TestDeleteUser(t *testing.T) {
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
-			AssertMistake(t, &tc.mistake, &response)
+			assertMistake(t, &tc.mistake, &response)
 		})
 	}
 }

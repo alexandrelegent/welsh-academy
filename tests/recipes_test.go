@@ -147,8 +147,10 @@ func TestGetRecipes(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			db := configurations.WelshDatabase()
-			server := configurations.WelshServer(db)
 			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
 
 			req, err := http.NewRequest(http.MethodGet, "/recipes", nil)
 			assert.NoError(t, err)
@@ -175,7 +177,7 @@ func TestGetRecipes(t *testing.T) {
 					return expected.ID == recipe.ID
 				})
 
-				AssertRecipeResponse(t, &expected, actual)
+				assertRecipeResponse(t, &expected, actual)
 			}
 		})
 	}
@@ -206,8 +208,10 @@ func TestGetRecipe(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			db := configurations.WelshDatabase()
-			server := configurations.WelshServer(db)
 			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
 
 			endpoint := fmt.Sprintf("/recipes/%s", tc.id)
 			req, err := http.NewRequest(http.MethodGet, endpoint, nil)
@@ -223,14 +227,14 @@ func TestGetRecipe(t *testing.T) {
 				var response views.RecipeResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				AssertRecipeResponse(t, &tc.expected, &response)
+				assertRecipeResponse(t, &tc.expected, &response)
 				return
 			}
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, &tc.mistake, &response)
+			assertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -359,8 +363,10 @@ func TestNewRecipe(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			db := configurations.WelshDatabase()
-			server := configurations.WelshServer(db)
 			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
 
 			body, err := json.Marshal(tc.request)
 			assert.NoError(t, err)
@@ -378,19 +384,19 @@ func TestNewRecipe(t *testing.T) {
 				var response views.RecipeResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				AssertRecipeResponse(t, &tc.expected, &response)
+				assertRecipeResponse(t, &tc.expected, &response)
 
 				var recipe models.Recipe
 				result := db.First(&recipe, response.ID)
 				assert.NoError(t, result.Error)
-				AssertRecipe(t, &tc.expected, &recipe)
+				assertRecipe(t, &tc.expected, &recipe)
 				return
 			}
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, &tc.mistake, &response)
+			assertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -482,8 +488,10 @@ func TestUpdateRecipe(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			db := configurations.WelshDatabase()
-			server := configurations.WelshServer(db)
 			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
 
 			body, err := json.Marshal(tc.request)
 			assert.NoError(t, err)
@@ -502,19 +510,19 @@ func TestUpdateRecipe(t *testing.T) {
 				var response views.RecipeResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				AssertRecipeResponse(t, &tc.expected, &response)
+				assertRecipeResponse(t, &tc.expected, &response)
 
 				var recipe models.Recipe
 				result := db.First(&recipe, response.ID)
 				assert.NoError(t, result.Error)
-				AssertRecipe(t, &tc.expected, &recipe)
+				assertRecipe(t, &tc.expected, &recipe)
 				return
 			}
 
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, &tc.mistake, &response)
+			assertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -571,8 +579,10 @@ func TestDeleteRecipe(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			db := configurations.WelshDatabase()
-			server := configurations.WelshServer(db)
 			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
 
 			endpoint := fmt.Sprintf("/recipes/%s", tc.id)
 			req, err := http.NewRequest(http.MethodDelete, endpoint, nil)
@@ -597,7 +607,7 @@ func TestDeleteRecipe(t *testing.T) {
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, &tc.mistake, &response)
+			assertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -653,8 +663,10 @@ func TestStarRecipe(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			db := configurations.WelshDatabase()
-			server := configurations.WelshServer(db)
 			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
 
 			endpoint := fmt.Sprintf("/recipes/%s/star", tc.id)
 			req, err := http.NewRequest(http.MethodPut, endpoint, nil)
@@ -682,7 +694,7 @@ func TestStarRecipe(t *testing.T) {
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, &tc.mistake, &response)
+			assertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
@@ -738,8 +750,10 @@ func TestUnstarRecipe(t *testing.T) {
 	for _, tc := range tcs {
 		t.Run(tc.name, func(t *testing.T) {
 			db := configurations.WelshDatabase()
-			server := configurations.WelshServer(db)
 			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
 
 			endpoint := fmt.Sprintf("/recipes/%s/star", tc.id)
 			req, err := http.NewRequest(http.MethodDelete, endpoint, nil)
@@ -767,7 +781,7 @@ func TestUnstarRecipe(t *testing.T) {
 			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			AssertMistake(t, &tc.mistake, &response)
+			assertMistake(t, &tc.mistake, &response)
 		})
 	}
 }
