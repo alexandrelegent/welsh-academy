@@ -1,24 +1,58 @@
-package users_test
+package tests
 
 import (
 	"bytes"
 	"encoding/json"
 	"fmt"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/alegent/welsh-academy/constants"
+	"gitlab.com/alegent/welsh-academy/models"
+	"gitlab.com/alegent/welsh-academy/views"
+	"gorm.io/gorm"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"gitlab.com/alegent/welsh-academy/configurations"
-	"gitlab.com/alegent/welsh-academy/mistake"
-	"gitlab.com/alegent/welsh-academy/tests"
-	"gitlab.com/alegent/welsh-academy/users"
 )
 
 const (
+	Password           = "password"
+	HashPassword       = "f1d0ab3e5d677dbf3839e506c95e9a35c657e99ae500a739475e6fbc4d3367fe3864966b040089059876befe188394343a60ef8bf807470cdfa5089a86f758ac"
 	UpdateHashPassword = "cd4cef8198a4eb8e5e20aaa217b4cc0fe4f96abcac0b36152270d0ddebd4270a764f725101a470324ccee838741ebb66ed3ba8952ba9e6f135d1f8acc193b823"
 )
+
+var AdminUser = models.User{
+	ID:        uuid.NewString(),
+	CreatedAt: time.Now(),
+	UpdatedAt: time.Now(),
+	DeletedAt: gorm.DeletedAt{},
+	Username:  "admin",
+	Password:  HashPassword,
+	Role:      constants.Admin,
+}
+
+var CheddarLoverUser = models.User{
+	ID:        uuid.NewString(),
+	CreatedAt: time.Now(),
+	UpdatedAt: time.Now(),
+	DeletedAt: gorm.DeletedAt{},
+	Username:  "cheddar_lover",
+	Password:  HashPassword,
+	Role:      constants.CheddarLover,
+}
+
+var BasicUser = models.User{
+	ID:        uuid.NewString(),
+	CreatedAt: time.Now(),
+	UpdatedAt: time.Now(),
+	DeletedAt: gorm.DeletedAt{},
+	Username:  "basic",
+	Password:  HashPassword,
+	Role:      constants.Basic,
+}
 
 // todo test /users/:id/starred
 // todo test /users/:id/recipes
@@ -29,56 +63,56 @@ func TestGetUser(t *testing.T) {
 		status   int
 		username string
 		id       string
-		expected users.User
-		mistake  mistake.Mistake
+		expected models.User
+		mistake  views.Mistake
 	}{
 		{
 			name:     "should retrieve itself",
 			status:   http.StatusOK,
-			username: tests.BasicUser.Username,
-			id:       tests.BasicUser.ID,
-			expected: tests.BasicUser,
+			username: BasicUser.Username,
+			id:       BasicUser.ID,
+			expected: BasicUser,
 		},
 		{
 			name:     "should retrieve any user",
 			status:   http.StatusOK,
-			username: tests.AdminUser.Username,
-			id:       tests.CheddarLoverUser.ID,
-			expected: tests.CheddarLoverUser,
+			username: AdminUser.Username,
+			id:       CheddarLoverUser.ID,
+			expected: CheddarLoverUser,
 		},
 		{
 			name:    "should return an unauthorized mistake",
 			status:  http.StatusUnauthorized,
-			id:      tests.BasicUser.ID,
-			mistake: *mistake.New(http.StatusUnauthorized),
+			id:      BasicUser.ID,
+			mistake: *views.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return an unauthorized mistake (bad auth)",
 			status:   http.StatusUnauthorized,
 			username: "some_unknown",
-			id:       tests.BasicUser.ID,
-			mistake:  *mistake.New(http.StatusUnauthorized),
+			id:       BasicUser.ID,
+			mistake:  *views.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return a forbidden mistake (basic user)",
 			status:   http.StatusForbidden,
-			username: tests.BasicUser.Username,
-			id:       tests.CheddarLoverUser.ID,
-			mistake:  *mistake.New(http.StatusForbidden),
+			username: BasicUser.Username,
+			id:       CheddarLoverUser.ID,
+			mistake:  *views.New(http.StatusForbidden),
 		},
 		{
 			name:     "should return a forbidden mistake (cheddar lover user)",
 			status:   http.StatusForbidden,
-			username: tests.CheddarLoverUser.Username,
-			id:       tests.BasicUser.ID,
-			mistake:  *mistake.New(http.StatusForbidden),
+			username: CheddarLoverUser.Username,
+			id:       BasicUser.ID,
+			mistake:  *views.New(http.StatusForbidden),
 		},
 		{
 			name:     "should have a not found mistake",
 			status:   http.StatusNotFound,
-			username: tests.AdminUser.Username,
+			username: AdminUser.Username,
 			id:       uuid.NewString(),
-			mistake:  *mistake.New(http.StatusNotFound),
+			mistake:  *views.New(http.StatusNotFound),
 		},
 	}
 
@@ -93,7 +127,7 @@ func TestGetUser(t *testing.T) {
 			assert.NoError(t, err)
 
 			if tc.username != "" {
-				req.SetBasicAuth(tc.username, tests.Password)
+				req.SetBasicAuth(tc.username, Password)
 			}
 
 			res := httptest.NewRecorder()
@@ -103,22 +137,22 @@ func TestGetUser(t *testing.T) {
 			assert.Equal(t, tc.status, status)
 
 			if tc.status == http.StatusOK {
-				var response users.UserResponse
+				var response views.UserResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
 				assertUserResponse(t, tc.expected, response)
 
-				var user users.User
-				result := db.Where(users.User{ID: response.ID}).First(&user)
+				var user models.User
+				result := db.Where(models.User{ID: response.ID}).First(&user)
 				assert.NoError(t, result.Error)
 				assertUser(t, tc.expected, user)
 
 				return
 			}
 
-			var response mistake.Mistake
+			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
-			tests.AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, tc.mistake, response)
 		})
 	}
 }
@@ -128,71 +162,71 @@ func TestNewUser(t *testing.T) {
 		name     string
 		status   int
 		username string
-		request  users.NewUserRequest
-		expected users.User
-		mistake  mistake.Mistake
+		request  views.NewUserRequest
+		expected models.User
+		mistake  views.Mistake
 	}{
 		{
 			name:     "should create a basic user",
 			status:   http.StatusCreated,
-			username: tests.AdminUser.Username,
-			request: users.NewUserRequest{
+			username: AdminUser.Username,
+			request: views.NewUserRequest{
 				Username: "basic_user",
-				Password: tests.Password,
+				Password: Password,
 			},
-			expected: users.User{
+			expected: models.User{
 				Username: "basic_user",
-				Password: tests.HashPassword,
-				Role:     users.Basic,
+				Password: HashPassword,
+				Role:     constants.Basic,
 			},
 		},
 		{
 			name:     "should create a user with a non basic role",
 			status:   http.StatusCreated,
-			username: tests.AdminUser.Username,
-			request: users.NewUserRequest{
+			username: AdminUser.Username,
+			request: views.NewUserRequest{
 				Username: "non_basic_user",
-				Password: tests.Password,
-				Role:     users.CheddarLover,
+				Password: Password,
+				Role:     constants.CheddarLover,
 			},
-			expected: users.User{
+			expected: models.User{
 				Username: "non_basic_user",
-				Password: tests.HashPassword,
-				Role:     users.CheddarLover,
+				Password: HashPassword,
+				Role:     constants.CheddarLover,
 			},
 		},
 		{
 			name:    "should return an unauthorized mistake (no auth)",
 			status:  http.StatusUnauthorized,
-			mistake: *mistake.New(http.StatusUnauthorized),
+			mistake: *views.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return an unauthorized mistake (bad auth)",
 			status:   http.StatusUnauthorized,
 			username: "some_unknown",
-			mistake:  *mistake.New(http.StatusUnauthorized),
+			mistake:  *views.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return a forbidden mistake (basic user)",
 			status:   http.StatusForbidden,
-			username: tests.BasicUser.Username,
-			mistake:  *mistake.New(http.StatusForbidden),
+			username: BasicUser.Username,
+			mistake:  *views.New(http.StatusForbidden),
 		},
 		{
 			name:     "should return a forbidden mistake (cheddar lover user)",
 			status:   http.StatusForbidden,
-			username: tests.CheddarLoverUser.Username,
-			mistake:  *mistake.New(http.StatusForbidden),
+			username: CheddarLoverUser.Username,
+			mistake:  *views.New(http.StatusForbidden),
 		},
 		{
 			name:     "should have an invalid username",
 			status:   http.StatusBadRequest,
-			username: tests.AdminUser.Username,
-			request: users.NewUserRequest{
+			username: AdminUser.Username,
+			request: views.NewUserRequest{
 				Username: "",
-				Password: tests.Password,
+				Password: Password,
 			},
-			mistake: *mistake.New(http.StatusBadRequest, mistake.MistakeDetail{
+			mistake: *views.New(http.StatusBadRequest, views.MistakeDetail{
 				Error:       "INVALID_USERNAME",
 				Description: "username should not be empty or invalid",
 				Field: func() *string {
@@ -204,12 +238,12 @@ func TestNewUser(t *testing.T) {
 		{
 			name:     "should have an invalid password",
 			status:   http.StatusBadRequest,
-			username: tests.AdminUser.Username,
-			request: users.NewUserRequest{
+			username: AdminUser.Username,
+			request: views.NewUserRequest{
 				Username: "invalid_password",
 				Password: "",
 			},
-			mistake: *mistake.New(http.StatusBadRequest, mistake.MistakeDetail{
+			mistake: *views.New(http.StatusBadRequest, views.MistakeDetail{
 				Error:       "INVALID_PASSWORD",
 				Description: "password should not be empty or invalid",
 				Field: func() *string {
@@ -221,17 +255,17 @@ func TestNewUser(t *testing.T) {
 		{
 			name:     "should have multiple errors (username and password)",
 			status:   http.StatusBadRequest,
-			username: tests.AdminUser.Username,
-			mistake: *mistake.New(
+			username: AdminUser.Username,
+			mistake: *views.New(
 				http.StatusBadRequest,
-				mistake.MistakeDetail{
+				views.MistakeDetail{
 					Error:       "INVALID_PASSWORD",
 					Description: "password should not be empty or invalid",
 					Field: func() *string {
 						field := "password"
 						return &field
 					}(),
-				}, mistake.MistakeDetail{
+				}, views.MistakeDetail{
 					Error:       "INVALID_USERNAME",
 					Description: "username should not be empty or invalid",
 					Field: func() *string {
@@ -255,7 +289,7 @@ func TestNewUser(t *testing.T) {
 			assert.NoError(t, err)
 
 			if tc.username != "" {
-				req.SetBasicAuth(tc.username, tests.Password)
+				req.SetBasicAuth(tc.username, Password)
 			}
 
 			res := httptest.NewRecorder()
@@ -265,22 +299,22 @@ func TestNewUser(t *testing.T) {
 			assert.Equal(t, tc.status, status)
 
 			if tc.status == http.StatusCreated {
-				var response users.UserResponse
+				var response views.UserResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
 				assertUserResponse(t, tc.expected, response)
 
-				var user users.User
-				result := db.Where(users.User{ID: response.ID}).First(&user)
+				var user models.User
+				result := db.Where(models.User{ID: response.ID}).First(&user)
 				assert.NoError(t, result.Error)
 				assertUser(t, tc.expected, user)
 
 				return
 			}
 
-			var response mistake.Mistake
+			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
-			tests.AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, tc.mistake, response)
 		})
 	}
 }
@@ -291,88 +325,88 @@ func TestUpdateUser(t *testing.T) {
 		status   int
 		username string
 		id       string
-		request  users.UpdateUserRequest
-		expected users.User
-		mistake  mistake.Mistake
+		request  views.UpdateUserRequest
+		expected models.User
+		mistake  views.Mistake
 	}{
 		{
 			name:     "should update is own password",
 			status:   http.StatusOK,
-			username: tests.BasicUser.Username,
-			id:       tests.BasicUser.ID,
-			request: users.UpdateUserRequest{
+			username: BasicUser.Username,
+			id:       BasicUser.ID,
+			request: views.UpdateUserRequest{
 				Password: func() *string {
 					password := "update"
 					return &password
 				}(),
 			},
-			expected: users.User{
-				Username: tests.BasicUser.Username,
+			expected: models.User{
+				Username: BasicUser.Username,
 				Password: UpdateHashPassword,
-				Role:     users.Basic,
+				Role:     constants.Basic,
 			},
 		},
 		{
 			name:     "should update another user password and role",
 			status:   http.StatusOK,
-			username: tests.AdminUser.Username,
-			id:       tests.BasicUser.ID,
-			request: users.UpdateUserRequest{
+			username: AdminUser.Username,
+			id:       BasicUser.ID,
+			request: views.UpdateUserRequest{
 				Password: func() *string {
 					password := "update"
 					return &password
 				}(),
-				Role: func() *users.Role {
-					role := users.CheddarLover
+				Role: func() *constants.Role {
+					role := constants.CheddarLover
 					return &role
 				}(),
 			},
-			expected: users.User{
-				Username: tests.BasicUser.Username,
+			expected: models.User{
+				Username: BasicUser.Username,
 				Password: UpdateHashPassword,
-				Role:     users.CheddarLover,
+				Role:     constants.CheddarLover,
 			},
 		},
 		{
 			name:     "should return an unauthorized mistake (no auth)",
 			status:   http.StatusUnauthorized,
-			id:       tests.BasicUser.ID,
+			id:       BasicUser.ID,
 			username: "",
-			mistake:  *mistake.New(http.StatusUnauthorized),
+			mistake:  *views.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return an unauthorized mistake (bad auth)",
 			status:   http.StatusUnauthorized,
-			id:       tests.BasicUser.ID,
+			id:       BasicUser.ID,
 			username: "some_unknown",
-			mistake:  *mistake.New(http.StatusUnauthorized),
+			mistake:  *views.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return a forbidden mistake (non admin user)",
 			status:   http.StatusForbidden,
-			username: tests.BasicUser.Username,
-			id:       tests.CheddarLoverUser.ID,
-			mistake:  *mistake.New(http.StatusForbidden),
+			username: BasicUser.Username,
+			id:       CheddarLoverUser.ID,
+			mistake:  *views.New(http.StatusForbidden),
 		},
 		{
 			name:     "should return a forbidden mistake (try to change it's own role)",
 			status:   http.StatusForbidden,
-			username: tests.CheddarLoverUser.Username,
-			id:       tests.CheddarLoverUser.ID,
-			request: users.UpdateUserRequest{
-				Role: func() *users.Role {
-					role := users.Admin
+			username: CheddarLoverUser.Username,
+			id:       CheddarLoverUser.ID,
+			request: views.UpdateUserRequest{
+				Role: func() *constants.Role {
+					role := constants.Admin
 					return &role
 				}(),
 			},
-			mistake: *mistake.New(http.StatusForbidden),
+			mistake: *views.New(http.StatusForbidden),
 		},
 		{
 			name:     "should return a not found mistake",
 			status:   http.StatusNotFound,
-			username: tests.AdminUser.Username,
+			username: AdminUser.Username,
 			id:       uuid.NewString(),
-			mistake:  *mistake.New(http.StatusNotFound),
+			mistake:  *views.New(http.StatusNotFound),
 		},
 	}
 
@@ -390,7 +424,7 @@ func TestUpdateUser(t *testing.T) {
 			assert.NoError(t, err)
 
 			if tc.username != "" {
-				req.SetBasicAuth(tc.username, tests.Password)
+				req.SetBasicAuth(tc.username, Password)
 			}
 
 			res := httptest.NewRecorder()
@@ -400,23 +434,23 @@ func TestUpdateUser(t *testing.T) {
 			assert.Equal(t, tc.status, status)
 
 			if tc.status == http.StatusOK {
-				var response users.UserResponse
+				var response views.UserResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
 				assertUserResponse(t, tc.expected, response)
 
-				var user users.User
-				db = db.Where(users.User{ID: response.ID}).First(&user)
+				var user models.User
+				db = db.Where(models.User{ID: response.ID}).First(&user)
 				assert.NoError(t, db.Error)
 				assertUser(t, tc.expected, user)
 
 				return
 			}
 
-			var response mistake.Mistake
+			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			tests.AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, tc.mistake, response)
 		})
 	}
 }
@@ -427,40 +461,40 @@ func TestDeleteUser(t *testing.T) {
 		status   int
 		username string
 		id       string
-		mistake  mistake.Mistake
+		mistake  views.Mistake
 	}{
 		{
 			name:     "should delete an user",
 			status:   http.StatusNoContent,
-			username: tests.AdminUser.Username,
-			id:       tests.BasicUser.ID,
+			username: AdminUser.Username,
+			id:       BasicUser.ID,
 		},
 		{
 			name:    "should return an unauthorized mistake (no auth)",
 			status:  http.StatusUnauthorized,
-			id:      tests.BasicUser.ID,
-			mistake: *mistake.New(http.StatusUnauthorized),
+			id:      BasicUser.ID,
+			mistake: *views.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return an unauthorized mistake (bad auth)",
 			status:   http.StatusUnauthorized,
-			id:       tests.BasicUser.ID,
+			id:       BasicUser.ID,
 			username: "some_unknown",
-			mistake:  *mistake.New(http.StatusUnauthorized),
+			mistake:  *views.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return a forbidden mistake (non admin user)",
 			status:   http.StatusForbidden,
-			username: tests.BasicUser.Username,
-			id:       tests.CheddarLoverUser.ID,
-			mistake:  *mistake.New(http.StatusForbidden),
+			username: BasicUser.Username,
+			id:       CheddarLoverUser.ID,
+			mistake:  *views.New(http.StatusForbidden),
 		},
 		{
 			name:     "should return a not found mistake",
 			status:   http.StatusNotFound,
-			username: tests.AdminUser.Username,
+			username: AdminUser.Username,
 			id:       uuid.NewString(),
-			mistake:  *mistake.New(http.StatusNotFound),
+			mistake:  *views.New(http.StatusNotFound),
 		},
 	}
 
@@ -475,7 +509,7 @@ func TestDeleteUser(t *testing.T) {
 			assert.NoError(t, err)
 
 			if tc.username != "" {
-				req.SetBasicAuth(tc.username, tests.Password)
+				req.SetBasicAuth(tc.username, Password)
 			}
 
 			res := httptest.NewRecorder()
@@ -485,27 +519,27 @@ func TestDeleteUser(t *testing.T) {
 			assert.Equal(t, tc.status, status)
 
 			if tc.status == http.StatusNoContent {
-				var user users.User
-				result := db.Unscoped().Where(users.User{ID: tc.id}).First(&user)
+				var user models.User
+				result := db.Unscoped().Where(models.User{ID: tc.id}).First(&user)
 				assert.NoError(t, result.Error)
 
 				return
 			}
 
-			var response mistake.Mistake
+			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
-			tests.AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, tc.mistake, response)
 		})
 	}
 }
 
-func assertUser(t *testing.T, expected, actual users.User) {
+func assertUser(t *testing.T, expected, actual models.User) {
 	assert.Equal(t, expected.Username, actual.Username)
 	assert.Equal(t, expected.Password, actual.Password)
 	assert.Equal(t, expected.Role, actual.Role)
 }
 
-func assertUserResponse(t *testing.T, expected users.User, actual users.UserResponse) {
+func assertUserResponse(t *testing.T, expected models.User, actual views.UserResponse) {
 	assert.Equal(t, expected.Username, actual.Username)
 	assert.Equal(t, expected.Role, actual.Role)
 }

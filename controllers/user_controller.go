@@ -1,34 +1,30 @@
-package users
+package controllers
 
 import (
 	"gitlab.com/alegent/welsh-academy/constants"
+	"gitlab.com/alegent/welsh-academy/models"
+	"gitlab.com/alegent/welsh-academy/views"
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"gitlab.com/alegent/welsh-academy/mistake"
 	"gitlab.com/alegent/welsh-academy/utils"
 	"gorm.io/gorm"
 )
 
-const (
-	HashPass = 100
-	HashSalt = "9664661c-eafc-49a7-a4c0-1dbe3f8164d8"
-)
-
 func GetUser(ctx *gin.Context) {
-	user := utils.ContextGet[User](ctx, constants.CtxUriBind)
-	ctx.JSON(http.StatusOK, UserResponseFromUser(user))
+	user := utils.ContextGet[models.User](ctx, constants.CtxUriBind)
+	ctx.JSON(http.StatusOK, UserIntoResponse(user))
 }
 
 func NewUser(ctx *gin.Context) {
-	var details []mistake.MistakeDetail
+	var details []views.MistakeDetail
 	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
-	request := utils.ContextGet[NewUserRequest](ctx, constants.CtxRequestBind)
+	request := utils.ContextGet[views.NewUserRequest](ctx, constants.CtxRequestBind)
 
 	if request.Username == "" {
-		details = append(details, mistake.MistakeDetail{
+		details = append(details, views.MistakeDetail{
 			Error:       "INVALID_USERNAME",
 			Description: "username should not be empty or invalid",
 			Field: func() *string {
@@ -39,7 +35,7 @@ func NewUser(ctx *gin.Context) {
 	}
 
 	if request.Password == "" {
-		details = append(details, mistake.MistakeDetail{
+		details = append(details, views.MistakeDetail{
 			Error:       "INVALID_PASSWORD",
 			Description: "password should not be empty or invalid",
 			Field: func() *string {
@@ -55,16 +51,16 @@ func NewUser(ctx *gin.Context) {
 	}
 
 	if request.Role == "" {
-		request.Role = Basic
+		request.Role = constants.Basic
 	}
 
-	user := User{
+	user := models.User{
 		ID:        uuid.NewString(),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 		DeletedAt: gorm.DeletedAt{},
 		Username:  request.Username,
-		Password:  utils.MultipassHash(HashSalt+request.Password, HashPass),
+		Password:  utils.MultipassHash(constants.HashSalt+request.Password, constants.HashPass),
 		Role:      request.Role,
 	}
 
@@ -73,21 +69,21 @@ func NewUser(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusCreated, UserResponseFromUser(&user))
+	ctx.JSON(http.StatusCreated, UserIntoResponse(&user))
 }
 
 func UpdateUser(ctx *gin.Context) {
 	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
-	authenticated := utils.ContextGet[User](ctx, constants.CtxUser)
-	user := utils.ContextGet[User](ctx, constants.CtxUriBind)
-	request := utils.ContextGet[UpdateUserRequest](ctx, constants.CtxRequestBind)
+	authenticated := utils.ContextGet[models.User](ctx, constants.CtxUser)
+	user := utils.ContextGet[models.User](ctx, constants.CtxUriBind)
+	request := utils.ContextGet[views.UpdateUserRequest](ctx, constants.CtxRequestBind)
 
 	if request.Password != nil {
-		user.Password = utils.MultipassHash(HashSalt+*request.Password, HashPass)
+		user.Password = utils.MultipassHash(constants.HashSalt+*request.Password, constants.HashPass)
 	}
 
 	if request.Role != nil {
-		if authenticated.Role != Admin {
+		if authenticated.Role != constants.Admin {
 			utils.ContextAbortWithMistake(ctx, http.StatusForbidden)
 			return
 		}
@@ -100,12 +96,12 @@ func UpdateUser(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusOK, UserResponseFromUser(user))
+	ctx.JSON(http.StatusOK, UserIntoResponse(user))
 }
 
 func DeleteUser(ctx *gin.Context) {
 	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
-	user := utils.ContextGet[User](ctx, constants.CtxUriBind)
+	user := utils.ContextGet[models.User](ctx, constants.CtxUriBind)
 
 	if err := db.Delete(&user).Error; err != nil {
 		utils.ContextAbortWithError(ctx, err)
@@ -113,4 +109,14 @@ func DeleteUser(ctx *gin.Context) {
 	}
 
 	ctx.Status(http.StatusNoContent)
+}
+
+func UserIntoResponse(user *models.User) views.UserResponse {
+	return views.UserResponse{
+		ID:        user.ID,
+		CreatedAt: user.CreatedAt,
+		UpdatedAt: user.UpdatedAt,
+		Username:  user.Username,
+		Role:      user.Role,
+	}
 }

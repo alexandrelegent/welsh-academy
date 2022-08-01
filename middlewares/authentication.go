@@ -5,7 +5,7 @@ import (
 	"errors"
 	"github.com/gin-gonic/gin"
 	"gitlab.com/alegent/welsh-academy/constants"
-	"gitlab.com/alegent/welsh-academy/users"
+	"gitlab.com/alegent/welsh-academy/models"
 	"gitlab.com/alegent/welsh-academy/utils"
 	"gorm.io/gorm"
 	"net/http"
@@ -44,12 +44,12 @@ func Authentication(db *gorm.DB) gin.HandlerFunc {
 			return
 		}
 
-		var user users.User
-
-		db = db.Where(&users.User{
+		user := models.User{
 			Username: auth[0],
-			Password: utils.MultipassHash(users.HashSalt+auth[1], users.HashPass),
-		}).First(&user)
+			Password: utils.MultipassHash(constants.HashSalt+auth[1], constants.HashPass),
+		}
+
+		db = db.Where(&user).First(&user)
 
 		if errors.Is(db.Error, gorm.ErrRecordNotFound) {
 			utils.ContextAbortWithMistake(ctx, http.StatusUnauthorized)

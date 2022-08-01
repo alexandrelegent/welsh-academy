@@ -18,6 +18,9 @@
 * I had troubles to define a number of constants without having dependencies cycle, therefore there probably a lot of
   strings that are duplicated in the code (to retrieve value from context for example). I know that this is bad.
 * I think dependency cycle will prevent me from having a direct links to user starred recipe has a `[]Recipe`
+* Ok, dependency cycle was so bad that I was forced to entirely restructured the project to a more classical MVC (before
+  it was the same but classified by "resource", ex: a dir `User` with inside a `user.go`, `controller.go`, `request.go`
+  and `response.go`)
 
 ### Dependencies
 

@@ -2,7 +2,7 @@ package utils
 
 import (
 	"github.com/gin-gonic/gin"
-	"gitlab.com/alegent/welsh-academy/mistake"
+	"gitlab.com/alegent/welsh-academy/views"
 	"log"
 	"net/http"
 )
@@ -20,8 +20,8 @@ func ContextGet[T any, P *T](ctx *gin.Context, key string) P {
 	return &ref
 }
 
-func ContextAbortWithMistake(ctx *gin.Context, status int, details ...mistake.MistakeDetail) {
-	ctx.AbortWithStatusJSON(status, mistake.New(status, details...))
+func ContextAbortWithMistake(ctx *gin.Context, status int, details ...views.MistakeDetail) {
+	ctx.AbortWithStatusJSON(status, views.New(status, details...))
 }
 
 func ContextAbortWithError(ctx *gin.Context, err error) {

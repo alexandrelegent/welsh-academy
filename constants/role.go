@@ -1,5 +1,6 @@
-package users
+package constants
 
+// Role
 // ## Note
 // I choose string here instead of integer, because it will be inserted in database.
 // However, if we use an integer instead and for some reason decide to change the order,

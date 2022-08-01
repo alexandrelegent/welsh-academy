@@ -1,4 +1,4 @@
-package recipes
+package views
 
 type NewRecipeRequest struct {
 	Name        string   `json:"name"`

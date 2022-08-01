@@ -2,13 +2,13 @@ package configurations
 
 import (
 	"gitlab.com/alegent/welsh-academy/constants"
-	"gitlab.com/alegent/welsh-academy/ingredients"
+	"gitlab.com/alegent/welsh-academy/controllers"
 	"gitlab.com/alegent/welsh-academy/middlewares"
-	"gitlab.com/alegent/welsh-academy/recipes"
+	"gitlab.com/alegent/welsh-academy/models"
+	"gitlab.com/alegent/welsh-academy/views"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"gitlab.com/alegent/welsh-academy/users"
 	"gorm.io/gorm"
 )
 
@@ -31,34 +31,34 @@ func WelshServer(db *gorm.DB) *gin.Engine {
 		group.POST(
 			"/users",
 			middlewares.Authentication(db),
-			middlewares.Role(false, users.Admin),
-			middlewares.RequestBind[users.NewUserRequest],
-			users.NewUser,
+			middlewares.Role(false, constants.Admin),
+			middlewares.RequestBind[views.NewUserRequest],
+			controllers.NewUser,
 		)
 
 		group.GET(
 			"/users/:id",
 			middlewares.Authentication(db),
-			middlewares.UriBind[users.User],
-			middlewares.Role(true, users.Admin),
-			users.GetUser,
+			middlewares.UriBind[models.User],
+			middlewares.Role(true, constants.Admin),
+			controllers.GetUser,
 		)
 
 		group.PUT(
 			"/users/:id",
 			middlewares.Authentication(db),
-			middlewares.UriBind[users.User],
-			middlewares.Role(true, users.Admin),
-			middlewares.RequestBind[users.UpdateUserRequest],
-			users.UpdateUser,
+			middlewares.UriBind[models.User],
+			middlewares.Role(true, constants.Admin),
+			middlewares.RequestBind[views.UpdateUserRequest],
+			controllers.UpdateUser,
 		)
 
 		group.DELETE(
 			"/users/:id",
 			middlewares.Authentication(db),
-			middlewares.UriBind[users.User],
-			middlewares.Role(true, users.Admin),
-			users.DeleteUser,
+			middlewares.UriBind[models.User],
+			middlewares.Role(true, constants.Admin),
+			controllers.DeleteUser,
 		)
 	}
 
@@ -66,29 +66,29 @@ func WelshServer(db *gorm.DB) *gin.Engine {
 		group.GET(
 			"/ingredients",
 			middlewares.PageBind,
-			ingredients.GetIngredients,
+			controllers.GetIngredients,
 		)
 
 		group.GET(
 			"/ingredients/:id",
-			middlewares.UriBind[ingredients.Ingredient],
-			ingredients.GetIngredient,
+			middlewares.UriBind[models.Ingredient],
+			controllers.GetIngredient,
 		)
 
 		group.POST(
 			"/ingredients",
 			middlewares.Authentication(db),
-			middlewares.Role(false, users.CheddarLover, users.Admin),
-			middlewares.RequestBind[ingredients.NewIngredientRequest],
-			ingredients.NewIngredient,
+			middlewares.Role(false, constants.CheddarLover, constants.Admin),
+			middlewares.RequestBind[views.NewIngredientRequest],
+			controllers.NewIngredient,
 		)
 
 		group.DELETE(
 			"/ingredients/:id",
 			middlewares.Authentication(db),
-			middlewares.Role(false, users.CheddarLover, users.Admin),
-			middlewares.UriBind[ingredients.Ingredient],
-			ingredients.DeleteIngredient,
+			middlewares.Role(false, constants.CheddarLover, constants.Admin),
+			middlewares.UriBind[models.Ingredient],
+			controllers.DeleteIngredient,
 		)
 	}
 
@@ -96,50 +96,50 @@ func WelshServer(db *gorm.DB) *gin.Engine {
 		group.GET(
 			"/recipes",
 			middlewares.PageBind,
-			recipes.GetRecipes,
+			controllers.GetRecipes,
 		)
 
 		group.GET(
 			"/recipes/:id",
-			middlewares.UriBind[recipes.Recipe],
-			recipes.GetRecipe,
+			middlewares.UriBind[models.Recipe],
+			controllers.GetRecipe,
 		)
 
 		group.POST(
 			"/recipes",
 			middlewares.Authentication(db),
-			middlewares.Role(false, users.CheddarLover, users.Admin),
-			middlewares.RequestBind[recipes.NewRecipeRequest],
-			recipes.NewRecipe,
+			middlewares.Role(false, constants.CheddarLover, constants.Admin),
+			middlewares.RequestBind[views.NewRecipeRequest],
+			controllers.NewRecipe,
 		)
 
 		group.PUT(
 			"/recipes/:id",
 			middlewares.Authentication(db),
-			middlewares.Role(false, users.CheddarLover, users.Admin),
-			middlewares.UriBind[recipes.Recipe],
-			middlewares.RequestBind[recipes.NewRecipeRequest],
-			recipes.UpdateRecipe,
+			middlewares.Role(false, constants.CheddarLover, constants.Admin),
+			middlewares.UriBind[models.Recipe],
+			middlewares.RequestBind[views.NewRecipeRequest],
+			controllers.UpdateRecipe,
 		)
 		group.DELETE(
 			"/recipes/:id/",
 			middlewares.Authentication(db),
-			middlewares.Role(false, users.CheddarLover, users.Admin),
-			middlewares.UriBind[recipes.Recipe],
-			recipes.DeleteRecipe,
+			middlewares.Role(false, constants.CheddarLover, constants.Admin),
+			middlewares.UriBind[models.Recipe],
+			controllers.DeleteRecipe,
 		)
 
 		group.PUT(
 			"/recipes/:id/star",
 			middlewares.Authentication(db),
-			middlewares.UriBind[recipes.Recipe],
-			recipes.StarRecipe,
+			middlewares.UriBind[models.Recipe],
+			controllers.StarRecipe,
 		)
 		group.DELETE(
 			"/recipes/:id/star",
 			middlewares.Authentication(db),
-			middlewares.UriBind[recipes.Recipe],
-			recipes.UnstarRecipe,
+			middlewares.UriBind[models.Recipe],
+			controllers.UnstarRecipe,
 		)
 	}
 

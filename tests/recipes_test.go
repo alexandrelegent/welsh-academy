@@ -1,4 +1,4 @@
-package recipes_test
+package tests
 
 import (
 	"bytes"
@@ -6,20 +6,97 @@ import (
 	"errors"
 	"fmt"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/alegent/welsh-academy/ingredients"
-	"gitlab.com/alegent/welsh-academy/users"
+	"gitlab.com/alegent/welsh-academy/models"
+	"gitlab.com/alegent/welsh-academy/views"
 	"gorm.io/gorm"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"gitlab.com/alegent/welsh-academy/configurations"
-	"gitlab.com/alegent/welsh-academy/mistake"
-	"gitlab.com/alegent/welsh-academy/recipes"
-	"gitlab.com/alegent/welsh-academy/tests"
 	"gitlab.com/alegent/welsh-academy/utils"
 )
+
+var CheeseBurgerRecipe = models.Recipe{
+	ID:        uuid.NewString(),
+	CreatedAt: time.Now(),
+	UpdatedAt: time.Now(),
+	DeletedAt: gorm.DeletedAt{},
+	Name:      "Cheese Burger",
+	Description: func() *string {
+		description := "A burger with cheese"
+		return &description
+	}(),
+	Ingredients: []models.Ingredient{
+		CheddarIngredient, BreadBunIngredient,
+	},
+	CreatedBy: CheddarLoverUser.ID,
+}
+
+var SteakFriesRecipe = models.Recipe{
+	ID:        uuid.NewString(),
+	CreatedAt: time.Now(),
+	UpdatedAt: time.Now(),
+	DeletedAt: gorm.DeletedAt{},
+	Name:      "Steak Fries",
+	Description: func() *string {
+		description := "Steak, fries, happiness"
+		return &description
+	}(),
+	Ingredients: []models.Ingredient{
+		SteakIngredient, FriesIngredient,
+	},
+	CreatedBy: CheddarLoverUser.ID,
+}
+
+func TestIsGlutenFree(t *testing.T) {
+	tcs := []struct {
+		name     string
+		recipe   models.Recipe
+		expected bool
+	}{
+		{
+			name: "should be gluten free",
+			recipe: models.Recipe{
+				Ingredients: []models.Ingredient{
+					{IsGlutenFree: true},
+					{IsGlutenFree: true},
+				},
+			},
+			expected: true,
+		},
+		{
+			name: "should not be gluten free",
+			recipe: models.Recipe{
+				Ingredients: []models.Ingredient{
+					{IsGlutenFree: false},
+					{IsGlutenFree: false},
+				},
+			},
+			expected: false,
+		},
+		{
+			name: "should not be gluten free with at least one not gluten free",
+			recipe: models.Recipe{
+				Ingredients: []models.Ingredient{
+					{IsGlutenFree: true},
+					{IsGlutenFree: true},
+					{IsGlutenFree: true},
+					{IsGlutenFree: false},
+				},
+			},
+			expected: false,
+		},
+	}
+
+	for _, tc := range tcs {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.expected, tc.recipe.IsGlutenFree())
+		})
+	}
+}
 
 // todo do the actual tests
 // todo dont forget star and unstar
@@ -28,12 +105,12 @@ func TestGetRecipes(t *testing.T) {
 	tcs := []struct {
 		name     string
 		queries  map[string]string
-		expected []recipes.Recipe
+		expected []models.Recipe
 	}{
 		{
 			name: "should retrieve recipes lists",
-			expected: []recipes.Recipe{
-				tests.CheeseBurgerRecipe, tests.SteakFriesRecipe,
+			expected: []models.Recipe{
+				CheeseBurgerRecipe, SteakFriesRecipe,
 			},
 		},
 		{
@@ -41,8 +118,8 @@ func TestGetRecipes(t *testing.T) {
 			queries: map[string]string{
 				"length": "1",
 			},
-			expected: []recipes.Recipe{
-				tests.CheeseBurgerRecipe,
+			expected: []models.Recipe{
+				CheeseBurgerRecipe,
 			},
 		},
 		{
@@ -51,8 +128,8 @@ func TestGetRecipes(t *testing.T) {
 				"length": "1",
 				"offset": "2",
 			},
-			expected: []recipes.Recipe{
-				tests.SteakFriesRecipe,
+			expected: []models.Recipe{
+				SteakFriesRecipe,
 			},
 		},
 		{
@@ -60,8 +137,8 @@ func TestGetRecipes(t *testing.T) {
 			queries: map[string]string{
 				"s": "ched",
 			},
-			expected: []recipes.Recipe{
-				tests.CheeseBurgerRecipe,
+			expected: []models.Recipe{
+				CheeseBurgerRecipe,
 			},
 		},
 		// todo maybe also search for ingredient in the recipes
@@ -88,41 +165,41 @@ func TestGetRecipes(t *testing.T) {
 			status := res.Result().StatusCode
 			assert.Equal(t, http.StatusOK, status)
 
-			var responses []recipes.RecipeResponse
+			var responses []views.RecipeResponse
 			err = json.Unmarshal(res.Body.Bytes(), &responses)
 			assert.NoError(t, err)
 			assert.Equal(t, len(tc.expected), len(responses))
 
 			for _, expected := range tc.expected {
-				actual := utils.First(responses, func(recipe *recipes.RecipeResponse) bool {
+				actual := utils.First(responses, func(recipe *views.RecipeResponse) bool {
 					return expected.ID == recipe.ID
 				})
 
-				assertIngredientResponse(t, expected, *actual)
+				assertRecipeResponse(t, expected, *actual)
 			}
 		})
 	}
 }
 
-func TestGetIngredient(t *testing.T) {
+func TestGetRecipe(t *testing.T) {
 	tcs := []struct {
 		name     string
 		status   int
 		id       string
-		expected recipes.Recipe
-		mistake  mistake.Mistake
+		expected models.Recipe
+		mistake  views.Mistake
 	}{
 		{
 			name:     "should retrieve an recipe",
 			status:   http.StatusOK,
-			id:       tests.SteakFriesRecipe.ID,
-			expected: tests.SteakFriesRecipe,
+			id:       SteakFriesRecipe.ID,
+			expected: SteakFriesRecipe,
 		},
 		{
 			name:    "should return a not found mistake",
 			status:  http.StatusNotFound,
 			id:      uuid.NewString(),
-			mistake: *mistake.New(http.StatusNotFound),
+			mistake: *views.New(http.StatusNotFound),
 		},
 	}
 
@@ -143,96 +220,96 @@ func TestGetIngredient(t *testing.T) {
 			assert.Equal(t, tc.status, status)
 
 			if tc.status == http.StatusOK {
-				var response recipes.RecipeResponse
+				var response views.RecipeResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				assertIngredientResponse(t, tc.expected, response)
+				assertRecipeResponse(t, tc.expected, response)
 				return
 			}
 
-			var response mistake.Mistake
+			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			tests.AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, tc.mistake, response)
 		})
 	}
 }
 
-func TestNewIngredient(t *testing.T) {
+func TestNewRecipe(t *testing.T) {
 	tcs := []struct {
 		name     string
 		status   int
 		username string
-		request  recipes.NewRecipeRequest
-		expected recipes.Recipe
-		mistake  mistake.Mistake
+		request  views.NewRecipeRequest
+		expected models.Recipe
+		mistake  views.Mistake
 	}{
 		{
 			name:     "should create a new recipe (cheddar lover)",
 			status:   http.StatusCreated,
-			username: tests.CheddarLoverUser.Username,
-			request: recipes.NewRecipeRequest{
+			username: CheddarLoverUser.Username,
+			request: views.NewRecipeRequest{
 				Name: "Cheddar + Fries",
 				Ingredients: []string{
-					tests.FriesIngredient.ID,
-					tests.CheddarIngredient.ID,
+					FriesIngredient.ID,
+					CheddarIngredient.ID,
 				},
 			},
-			expected: recipes.Recipe{
+			expected: models.Recipe{
 				Name:      "Cheddar + Fries",
-				CreatedBy: tests.CheddarLoverUser.ID,
-				Ingredients: []ingredients.Ingredient{
-					tests.FriesIngredient,
-					tests.CheddarIngredient,
+				CreatedBy: CheddarLoverUser.ID,
+				Ingredients: []models.Ingredient{
+					FriesIngredient,
+					CheddarIngredient,
 				},
 			},
 		},
 		{
 			name:     "should create a recipes (admin)",
 			status:   http.StatusCreated,
-			username: tests.AdminUser.Username,
-			request: recipes.NewRecipeRequest{
+			username: AdminUser.Username,
+			request: views.NewRecipeRequest{
 				Name: "Just BreadBun ???",
 				Ingredients: []string{
-					tests.BreadBunIngredient.ID,
+					BreadBunIngredient.ID,
 				},
 			},
-			expected: recipes.Recipe{
+			expected: models.Recipe{
 				Name:      "Just BreadBun ???",
-				CreatedBy: tests.AdminUser.ID,
-				Ingredients: []ingredients.Ingredient{
-					tests.BreadBunIngredient,
+				CreatedBy: AdminUser.ID,
+				Ingredients: []models.Ingredient{
+					BreadBunIngredient,
 				},
 			},
 		},
 		{
 			name:    "should return an unauthorized mistake",
 			status:  http.StatusUnauthorized,
-			mistake: *mistake.New(http.StatusUnauthorized),
+			mistake: *views.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return an unauthorized mistake (bad auth)",
 			status:   http.StatusUnauthorized,
 			username: "some_unknown",
-			mistake:  *mistake.New(http.StatusUnauthorized),
+			mistake:  *views.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return a forbidden mistake (basic user)",
 			status:   http.StatusForbidden,
-			username: tests.BasicUser.Username,
-			mistake:  *mistake.New(http.StatusForbidden),
+			username: BasicUser.Username,
+			mistake:  *views.New(http.StatusForbidden),
 		},
 		{
 			name:     "should return a bad request mistake (invalid name)",
 			status:   http.StatusBadRequest,
-			username: tests.CheddarLoverUser.Username,
-			request: recipes.NewRecipeRequest{
+			username: CheddarLoverUser.Username,
+			request: views.NewRecipeRequest{
 				Name: "",
 				Ingredients: []string{
-					tests.FriesIngredient.ID,
+					FriesIngredient.ID,
 				},
 			},
-			mistake: *mistake.New(http.StatusBadRequest, mistake.MistakeDetail{
+			mistake: *views.New(http.StatusBadRequest, views.MistakeDetail{
 				Error:       "INVALID_NAME",
 				Description: "'name' cannot be empty or invalid",
 				Field: func() *string {
@@ -244,12 +321,12 @@ func TestNewIngredient(t *testing.T) {
 		{
 			name:     "should return a bad request mistake (empty list of ingredients)",
 			status:   http.StatusBadRequest,
-			username: tests.CheddarLoverUser.Username,
-			request: recipes.NewRecipeRequest{
+			username: CheddarLoverUser.Username,
+			request: views.NewRecipeRequest{
 				Name:        "Empty",
 				Ingredients: []string{},
 			},
-			mistake: *mistake.New(http.StatusBadRequest, mistake.MistakeDetail{
+			mistake: *views.New(http.StatusBadRequest, views.MistakeDetail{
 				Error:       "INVALID_INGREDIENTS",
 				Description: "'ingredients' cannot be empty or invalid",
 				Field: func() *string {
@@ -261,14 +338,14 @@ func TestNewIngredient(t *testing.T) {
 		{
 			name:     "should return a bad request mistake (ingredients does not exists)",
 			status:   http.StatusBadRequest,
-			username: tests.CheddarLoverUser.Username,
-			request: recipes.NewRecipeRequest{
+			username: CheddarLoverUser.Username,
+			request: views.NewRecipeRequest{
 				Name: "Invalid",
 				Ingredients: []string{
 					uuid.NewString(),
 				},
 			},
-			mistake: *mistake.New(http.StatusBadRequest, mistake.MistakeDetail{
+			mistake: *views.New(http.StatusBadRequest, views.MistakeDetail{
 				Error:       "INVALID_INGREDIENTS",
 				Description: "'ingredients' cannot be empty or invalid",
 				Field: func() *string {
@@ -298,22 +375,22 @@ func TestNewIngredient(t *testing.T) {
 			assert.Equal(t, tc.status, status)
 
 			if tc.status == http.StatusCreated {
-				var response recipes.RecipeResponse
+				var response views.RecipeResponse
 				err = json.Unmarshal(res.Body.Bytes(), &response)
 				assert.NoError(t, err)
-				assertIngredientResponse(t, tc.expected, response)
+				assertRecipeResponse(t, tc.expected, response)
 
-				var ingredient recipes.Recipe
-				result := db.First(&ingredient, response.ID)
+				var recipe models.Recipe
+				result := db.First(&recipe, response.ID)
 				assert.NoError(t, result.Error)
-				assertIngredient(t, tc.expected, ingredient)
+				assertRecipe(t, tc.expected, recipe)
 				return
 			}
 
-			var response mistake.Mistake
+			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			tests.AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, tc.mistake, response)
 		})
 	}
 }
@@ -322,52 +399,52 @@ func TestUpdateRecipe(t *testing.T) {
 
 }
 
-func TestDeleteIngredient(t *testing.T) {
+func TestDeleteRecipe(t *testing.T) {
 	tcs := []struct {
 		name     string
 		status   int
 		username string
 		id       string
-		mistake  mistake.Mistake
+		mistake  views.Mistake
 	}{
 		{
 			name:     "should delete a recipe (cheddar lover)",
 			status:   http.StatusNoContent,
-			username: tests.CheddarLoverUser.Username,
-			id:       tests.SteakFriesRecipe.ID,
+			username: CheddarLoverUser.Username,
+			id:       SteakFriesRecipe.ID,
 		},
 		{
 			name:     "should delete a recipe (admin)",
 			status:   http.StatusCreated,
-			username: tests.AdminUser.Username,
-			id:       tests.CheeseBurgerRecipe.ID,
+			username: AdminUser.Username,
+			id:       CheeseBurgerRecipe.ID,
 		},
 		{
 			name:    "should return an unauthorized mistake",
 			status:  http.StatusUnauthorized,
-			id:      tests.SteakFriesRecipe.ID,
-			mistake: *mistake.New(http.StatusUnauthorized),
+			id:      SteakFriesRecipe.ID,
+			mistake: *views.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return an unauthorized mistake (bad auth)",
 			status:   http.StatusUnauthorized,
 			username: "some_unknown",
-			id:       tests.SteakFriesRecipe.ID,
-			mistake:  *mistake.New(http.StatusUnauthorized),
+			id:       SteakFriesRecipe.ID,
+			mistake:  *views.New(http.StatusUnauthorized),
 		},
 		{
 			name:     "should return a forbidden mistake (basic user)",
 			status:   http.StatusForbidden,
-			username: tests.BasicUser.Username,
-			id:       tests.SteakFriesRecipe.ID,
-			mistake:  *mistake.New(http.StatusForbidden),
+			username: BasicUser.Username,
+			id:       SteakFriesRecipe.ID,
+			mistake:  *views.New(http.StatusForbidden),
 		},
 		{
 			name:     "should return a not found mistake",
 			status:   http.StatusNotFound,
-			username: tests.CheddarLoverUser.Username,
+			username: CheddarLoverUser.Username,
 			id:       uuid.NewString(),
-			mistake:  *mistake.New(http.StatusNotFound),
+			mistake:  *views.New(http.StatusNotFound),
 		},
 	}
 
@@ -388,19 +465,19 @@ func TestDeleteIngredient(t *testing.T) {
 			assert.Equal(t, tc.status, status)
 
 			if tc.status == http.StatusNoContent {
-				var recipe recipes.Recipe
-				result := db.Where(recipes.Recipe{ID: tc.id}).First(&recipe)
+				var recipe models.Recipe
+				result := db.Where(models.Recipe{ID: tc.id}).First(&recipe)
 				assert.True(t, errors.Is(result.Error, gorm.ErrRecordNotFound))
 
-				exist := db.Unscoped().Where(recipes.Recipe{ID: tc.id}).First(&recipe)
+				exist := db.Unscoped().Where(models.Recipe{ID: tc.id}).First(&recipe)
 				assert.NoError(t, exist.Error)
 				return
 			}
 
-			var response mistake.Mistake
+			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			tests.AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, tc.mistake, response)
 		})
 	}
 }
@@ -411,7 +488,7 @@ func TestStarRecipe(t *testing.T) {
 		id       string
 		status   int
 		username string
-		mistake  mistake.Mistake
+		mistake  views.Mistake
 	}{}
 
 	for _, tc := range tcs {
@@ -431,11 +508,11 @@ func TestStarRecipe(t *testing.T) {
 			assert.Equal(t, tc.status, status)
 
 			if tc.status == http.StatusNoContent {
-				var user users.User
-				db := db.Where(users.User{Username: tc.username}).First(&user)
+				var user models.User
+				db := db.Where(models.User{Username: tc.username}).First(&user)
 				assert.NoError(t, db.Error)
 
-				//recipe := utils.First(user.StarRecipes, func(recipe *recipes.Recipe) bool {
+				//recipe := utils.First(user.StarRecipes, func(recipe *models) bool {
 				//	return recipe.ID == tc.id
 				//})
 
@@ -443,10 +520,10 @@ func TestStarRecipe(t *testing.T) {
 				return
 			}
 
-			var response mistake.Mistake
+			var response views.Mistake
 			err = json.Unmarshal(res.Body.Bytes(), &response)
 			assert.NoError(t, err)
-			tests.AssertMistake(t, tc.mistake, response)
+			AssertMistake(t, tc.mistake, response)
 		})
 	}
 }
@@ -455,13 +532,13 @@ func TestUnstarRecipe(t *testing.T) {
 
 }
 
-func assertIngredient(t *testing.T, expected, actual recipes.Recipe) {
+func assertRecipe(t *testing.T, expected, actual models.Recipe) {
 	assert.Equal(t, expected.Name, actual.Name)
 	assert.Equal(t, expected.Description, actual.Description)
 	assert.Equal(t, expected.CreatedBy, actual.CreatedBy)
 }
 
-func assertIngredientResponse(t *testing.T, expected recipes.Recipe, actual recipes.RecipeResponse) {
+func assertRecipeResponse(t *testing.T, expected models.Recipe, actual views.RecipeResponse) {
 	assert.Equal(t, expected.Name, actual.Name)
 	assert.Equal(t, expected.Description, actual.Description)
 	assert.Equal(t, expected.CreatedBy, actual.CreatedBy)

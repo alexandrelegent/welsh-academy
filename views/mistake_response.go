@@ -1,4 +1,4 @@
-package mistake
+package views
 
 import (
 	"log"
@@ -27,6 +27,7 @@ const (
 	InternalServerError MistakeError = "INTERNAL_SERVER_ERROR"
 )
 
+// todo: does not match any more (`models.New`)
 func New(status int, details ...MistakeDetail) (mistake *Mistake) {
 	if details == nil {
 		details = []MistakeDetail{}

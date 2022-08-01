@@ -3,7 +3,7 @@ package middlewares
 import (
 	"github.com/gin-gonic/gin"
 	"gitlab.com/alegent/welsh-academy/constants"
-	"gitlab.com/alegent/welsh-academy/utils"
+	"gitlab.com/alegent/welsh-academy/views"
 	"strconv"
 )
 
@@ -19,7 +19,7 @@ func PageBind(ctx *gin.Context) {
 		offset = 1
 	}
 
-	ctx.Set(constants.CtxPageBind, utils.Page{
+	ctx.Set(constants.CtxPageBind, views.Page{
 		Length: length,
 		Offset: offset - 1,
 	})

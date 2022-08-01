@@ -1,13 +1,13 @@
-package ingredients
+package controllers
 
 import (
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"gitlab.com/alegent/welsh-academy/constants"
-	"gitlab.com/alegent/welsh-academy/mistake"
-	"gitlab.com/alegent/welsh-academy/users"
+	"gitlab.com/alegent/welsh-academy/models"
 	"gitlab.com/alegent/welsh-academy/utils"
+	"gitlab.com/alegent/welsh-academy/views"
 	"gorm.io/gorm"
 	"net/http"
 	"time"
@@ -15,9 +15,9 @@ import (
 
 func GetIngredients(ctx *gin.Context) {
 	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
-	page := utils.ContextGet[utils.Page](ctx, constants.CtxPageBind)
+	page := utils.ContextGet[views.Page](ctx, constants.CtxPageBind)
 
-	var ingredients []Ingredient
+	var ingredients []models.Ingredient
 	query := db.Limit(page.Length)
 	query = query.Offset(page.Offset)
 	query = query.Order("created_at asc")
@@ -28,21 +28,21 @@ func GetIngredients(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusOK, utils.Map(ingredients, IngredientResponseFromIngredient))
+	ctx.JSON(http.StatusOK, utils.Map(ingredients, IngredientIntoResponse))
 }
 
 func GetIngredient(ctx *gin.Context) {
-	ingredient := utils.ContextGet[Ingredient](ctx, constants.CtxUriBind)
-	ctx.JSON(http.StatusOK, IngredientResponseFromIngredient(ingredient))
+	ingredient := utils.ContextGet[models.Ingredient](ctx, constants.CtxUriBind)
+	ctx.JSON(http.StatusOK, IngredientIntoResponse(ingredient))
 }
 
 func NewIngredient(ctx *gin.Context) {
 	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
-	user := utils.ContextGet[users.User](ctx, constants.CtxUser)
-	request := utils.ContextGet[NewIngredientRequest](ctx, constants.CtxRequestBind)
+	user := utils.ContextGet[models.User](ctx, constants.CtxUser)
+	request := utils.ContextGet[views.NewIngredientRequest](ctx, constants.CtxRequestBind)
 
 	if request.Name == "" {
-		utils.ContextAbortWithMistake(ctx, http.StatusBadRequest, mistake.MistakeDetail{
+		utils.ContextAbortWithMistake(ctx, http.StatusBadRequest, views.MistakeDetail{
 			Error:       "INVALID_NAME",
 			Description: "'name' cannot be empty or invalid",
 			Field: func() *string {
@@ -59,7 +59,7 @@ func NewIngredient(ctx *gin.Context) {
 		request.IsGlutenFree = &glutenFree
 	}
 
-	ingredient := Ingredient{
+	ingredient := models.Ingredient{
 		ID:           uuid.NewString(),
 		CreatedAt:    time.Now(),
 		UpdatedAt:    time.Now(),
@@ -74,12 +74,12 @@ func NewIngredient(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusCreated, IngredientResponseFromIngredient(&ingredient))
+	ctx.JSON(http.StatusCreated, IngredientIntoResponse(&ingredient))
 }
 
 func DeleteIngredient(ctx *gin.Context) {
 	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
-	ingredient := utils.ContextGet[Ingredient](ctx, constants.CtxUriBind)
+	ingredient := utils.ContextGet[models.Ingredient](ctx, constants.CtxUriBind)
 
 	if err := db.Delete(&ingredient).Error; err != nil {
 		utils.ContextAbortWithError(ctx, err)
@@ -87,4 +87,15 @@ func DeleteIngredient(ctx *gin.Context) {
 	}
 
 	ctx.Status(http.StatusNoContent)
+}
+
+func IngredientIntoResponse(ingredient *models.Ingredient) views.IngredientResponse {
+	return views.IngredientResponse{
+		ID:           ingredient.ID,
+		CreatedAt:    ingredient.CreatedAt,
+		UpdatedAt:    ingredient.UpdatedAt,
+		Name:         ingredient.Name,
+		IsGlutenFree: ingredient.IsGlutenFree,
+		CreatedBy:    ingredient.CreatedBy,
+	}
 }
