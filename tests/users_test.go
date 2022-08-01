@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/alegent/welsh-academy/constants"
 	"gitlab.com/alegent/welsh-academy/models"
+	"gitlab.com/alegent/welsh-academy/utils"
 	"gitlab.com/alegent/welsh-academy/views"
 	"gorm.io/gorm"
 	"net/http"
@@ -59,9 +60,6 @@ var BasicUser = models.User{
 		CheeseBurgerRecipe,
 	},
 }
-
-// todo test /users/:id/starred
-// todo test /users/:id/recipes
 
 func TestGetUser(t *testing.T) {
 	tcs := []struct {
@@ -536,6 +534,162 @@ func TestDeleteUser(t *testing.T) {
 				var user models.User
 				result := db.Unscoped().Where(models.User{ID: tc.id}).First(&user)
 				assert.NoError(t, result.Error)
+
+				return
+			}
+
+			var response views.Mistake
+			err = json.Unmarshal(res.Body.Bytes(), &response)
+			assertMistake(t, &tc.mistake, &response)
+		})
+	}
+}
+
+func TestGetUserRecipes(t *testing.T) {
+	tcs := []struct {
+		name     string
+		status   int
+		username string
+		id       string
+		expected []models.Recipe
+		mistake  views.Mistake
+	}{
+		{
+			name:     "should retrieve cheddar lover recipes",
+			status:   http.StatusOK,
+			username: BasicUser.Username,
+			id:       CheddarLoverUser.ID,
+			expected: []models.Recipe{
+				SteakFriesRecipe, CheeseBurgerRecipe,
+			},
+		},
+		{
+			name:     "should have a not found mistake",
+			status:   http.StatusNotFound,
+			username: AdminUser.Username,
+			id:       uuid.NewString(),
+			mistake:  *views.New(http.StatusNotFound),
+		},
+	}
+
+	for _, tc := range tcs {
+		t.Run(tc.name, func(t *testing.T) {
+			db := configurations.WelshDatabase()
+			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
+
+			endpoint := fmt.Sprintf("/users/%s/recipes", tc.id)
+			req, err := http.NewRequest(http.MethodGet, endpoint, nil)
+			assert.NoError(t, err)
+
+			if tc.username != "" {
+				req.SetBasicAuth(tc.username, Password)
+			}
+
+			res := httptest.NewRecorder()
+			server.ServeHTTP(res, req)
+
+			status := res.Result().StatusCode
+			assert.Equal(t, tc.status, status)
+
+			if tc.status == http.StatusOK {
+				var responses []views.RecipeResponse
+				err = json.Unmarshal(res.Body.Bytes(), &responses)
+				assert.NoError(t, err)
+				assert.Equal(t, len(tc.expected), len(responses))
+
+				for _, expected := range tc.expected {
+					response := utils.First(responses, func(recipe *views.RecipeResponse) bool {
+						return expected.ID == recipe.ID
+					})
+
+					assertRecipeResponse(t, &expected, response)
+
+					recipe := models.Recipe{ID: expected.ID}
+					result := db.Where(&recipe).First(&recipe)
+					assert.NoError(t, result.Error)
+					assertRecipe(t, &expected, &recipe)
+				}
+
+				return
+			}
+
+			var response views.Mistake
+			err = json.Unmarshal(res.Body.Bytes(), &response)
+			assertMistake(t, &tc.mistake, &response)
+		})
+	}
+}
+
+func TestGetUserStarRecipes(t *testing.T) {
+	tcs := []struct {
+		name     string
+		status   int
+		username string
+		id       string
+		expected []models.Recipe
+		mistake  views.Mistake
+	}{
+		{
+			name:     "should retrieve cheddar lover recipes",
+			status:   http.StatusOK,
+			username: CheddarLoverUser.Username,
+			id:       BasicUser.ID,
+			expected: []models.Recipe{
+				CheeseBurgerRecipe,
+			},
+		},
+		{
+			name:     "should have a not found mistake",
+			status:   http.StatusNotFound,
+			username: AdminUser.Username,
+			id:       uuid.NewString(),
+			mistake:  *views.New(http.StatusNotFound),
+		},
+	}
+
+	for _, tc := range tcs {
+		t.Run(tc.name, func(t *testing.T) {
+			db := configurations.WelshDatabase()
+			defer configurations.CloseDatabase(db)
+			Seed(db)
+
+			server := configurations.WelshServer(db)
+
+			endpoint := fmt.Sprintf("/users/%s/starred", tc.id)
+			req, err := http.NewRequest(http.MethodGet, endpoint, nil)
+			assert.NoError(t, err)
+
+			if tc.username != "" {
+				req.SetBasicAuth(tc.username, Password)
+			}
+
+			res := httptest.NewRecorder()
+			server.ServeHTTP(res, req)
+
+			status := res.Result().StatusCode
+			assert.Equal(t, tc.status, status)
+
+			if tc.status == http.StatusOK {
+				var responses []views.RecipeResponse
+				err = json.Unmarshal(res.Body.Bytes(), &responses)
+				assert.NoError(t, err)
+				assert.Equal(t, len(tc.expected), len(responses))
+
+				for _, expected := range tc.expected {
+					response := utils.First(responses, func(recipe *views.RecipeResponse) bool {
+						return expected.ID == recipe.ID
+					})
+
+					assertRecipeResponse(t, &expected, response)
+
+					recipe := models.Recipe{ID: expected.ID}
+					result := db.Where(&recipe).First(&recipe)
+					assert.NoError(t, result.Error)
+					assertRecipe(t, &expected, &recipe)
+				}
 
 				return
 			}
