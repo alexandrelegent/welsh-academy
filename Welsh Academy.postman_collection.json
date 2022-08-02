@@ -1,0 +1,670 @@
+{
+	"info": {
+		"_postman_id": "2581c8e6-d121-477f-98c5-7851fc4421ce",
+		"name": "Welsh Academy",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "10609487"
+	},
+	"item": [
+		{
+			"name": "Users",
+			"item": [
+				{
+					"name": "/users",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"{{$randomUserName}}\",\n    \"password\": \"{{$randomPassword}}\",\n    \"role\": \"CHEDDAR_LOVER\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{URL}}/users",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"users"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "/users/:id",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/users/{{USER_ID}}",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"users",
+								"{{USER_ID}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "/users/:id",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"password\": \"random_password\",\n    \"role\": \"BASIC\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{URL}}/users/{{USER_ID}}",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"users",
+								"{{USER_ID}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "/users/:id",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"password\": \"random_password\",\n    \"role\": \"BASIC\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{URL}}/users/{{USER_ID}}",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"users",
+								"{{USER_ID}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "/users/:id/recipes",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/users/{{USER_ID}}/recipes",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"users",
+								"{{USER_ID}}",
+								"recipes"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "/users/:id/starred",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/users/{{USER_ID}}/recipes",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"users",
+								"{{USER_ID}}",
+								"recipes"
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							""
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							""
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Ingredients",
+			"item": [
+				{
+					"name": "/ingredients",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/ingredients?length=10&offset=1",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"ingredients"
+							],
+							"query": [
+								{
+									"key": "length",
+									"value": "10"
+								},
+								{
+									"key": "offset",
+									"value": "1"
+								},
+								{
+									"key": "s",
+									"value": "ched",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "/ingredients",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"bread bun\",\n    \"is_gluten_free\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{URL}}/ingredients",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"ingredients"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "/ingredients/:id",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/ingredients/{{INGREDIENT_ID}}",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"ingredients",
+								"{{INGREDIENT_ID}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "/ingredients/:id",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/ingredients/{{INGREDIENT_ID}}",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"ingredients",
+								"{{INGREDIENT_ID}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Recipes",
+			"item": [
+				{
+					"name": "/recipes",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/recipes?length=10&offset=1",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"recipes"
+							],
+							"query": [
+								{
+									"key": "length",
+									"value": "10"
+								},
+								{
+									"key": "offset",
+									"value": "1"
+								},
+								{
+									"key": "s",
+									"value": "chee",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "/recipes",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"{{$randomLoremWord}}\",\n    \"description\": \"{{$randomLoremSentence}}\",\n    \"ingredients\": [\n        \"{{INGREDIENT_ID}}\"\n    ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{URL}}/recipes",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"recipes"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "/recipes/:id",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/recipes/{{RECIPE_ID}}",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"recipes",
+								"{{RECIPE_ID}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "/recipes/:id",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"description\": \"{{$randomLoremSentence}}\",\n    \"ingredients\": [\n        \"{{INGREDIENT_ID}}\"\n    ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{URL}}/recipes/{{RECIPE_ID}}",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"recipes",
+								"{{RECIPE_ID}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "/recipes/:id",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/recipes/{{RECIPE_ID}}",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"recipes",
+								"{{RECIPE_ID}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "/recipes/:id/star",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/recipes/{{RECIPE_ID}}/star",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"recipes",
+								"{{RECIPE_ID}}",
+								"star"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "/recipes/:id/star",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/recipes/{{RECIPE_ID}}/star",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"recipes",
+								"{{RECIPE_ID}}",
+								"star"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "/health",
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{URL}}/health",
+					"host": [
+						"{{URL}}"
+					],
+					"path": [
+						"health"
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"auth": {
+		"type": "basic",
+		"basic": [
+			{
+				"key": "password",
+				"value": "{{PASSWORD}}",
+				"type": "string"
+			},
+			{
+				"key": "username",
+				"value": "{{USERNAME}}",
+				"type": "string"
+			}
+		]
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"\"use strict\"",
+					"",
+					"const lock = setTimeout(() => {}, 30000)",
+					"const url = pm.collectionVariables.get(\"URL\")",
+					"",
+					"const admin = {",
+					"    username: pm.collectionVariables.get(\"USERNAME\"),",
+					"    password: pm.collectionVariables.get(\"PASSWORD\"),",
+					"}",
+					"",
+					"const cheddar_lover = {",
+					"    username: random_string(36),",
+					"    password: random_string(36),",
+					"}",
+					"",
+					"post_json(\"/users\", admin, {",
+					"    ...cheddar_lover,",
+					"    role: \"CHEDDAR_LOVER\",",
+					"})",
+					".then((response) => {",
+					"    pm.collectionVariables.set(\"USER_ID\", response.json().id)",
+					"    return post_json(\"/ingredients\", cheddar_lover, {",
+					"        name: \"Cheddar\",",
+					"        is_gluten_free: true,",
+					"    })",
+					"})",
+					".then((response) => {",
+					"    pm.collectionVariables.set(\"INGREDIENT_ID\", response.json().id)",
+					"    return post_json(\"/recipes\", cheddar_lover, {",
+					"        name: \"Cheeseburger\",",
+					"        description: \"The only one\",",
+					"        ingredients: [response.json().id],",
+					"    })",
+					"})",
+					".then((response) => {",
+					"    pm.collectionVariables.set(\"RECIPE_ID\", response.json().id)",
+					"    return put(`/recipes/${response.json().id}/star`, cheddar_lover)",
+					"})",
+					".catch((error) => console.log(error))",
+					".finally(() => clearTimeout(lock))",
+					"",
+					"// MARK: - Utils",
+					"",
+					"function random_string(length) {",
+					"    const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';",
+					"    const characters_length = characters.length;",
+					"    let result = '';",
+					"",
+					"    for (let i = 0; i < length; i++) {",
+					"        result += characters.charAt(Math.floor(Math.random() * characters_length));",
+					"    }",
+					"",
+					"    return result;",
+					"}",
+					"",
+					"// MARK: - HTTP",
+					"",
+					"function put(endpoint, authorization) {",
+					"    return execute({",
+					"        url: `${url}${endpoint}`,",
+					"        method: \"PUT\",",
+					"        header: { ",
+					"            \"Authorization\": `Basic ${btoa(`${authorization.username}:${authorization.password}`)}`",
+					"        },",
+					"    })",
+					"}",
+					"",
+					"function post_json(endpoint, authorization, body) {",
+					"    return execute({",
+					"        url: `${url}${endpoint}`,",
+					"        method: \"POST\",",
+					"        header: { ",
+					"            \"Content-Type\": \"application/json\",",
+					"            \"Authorization\": `Basic ${btoa(`${authorization.username}:${authorization.password}`)}`",
+					"        },",
+					"        body: {",
+					"            mode: 'raw',",
+					"            raw: JSON.stringify(body)",
+					"        }",
+					"    })",
+					"}",
+					"",
+					"function execute(request) {",
+					"    return new Promise((resolve, reject) => {",
+					"        pm.sendRequest(request, (error, response) => {",
+					"            if (error) {",
+					"                reject(error)",
+					"                return",
+					"            }",
+					"",
+					"            resolve(response)",
+					"        })",
+					"    })",
+					"}",
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "URL",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "USERNAME",
+			"value": "admin",
+			"type": "string"
+		},
+		{
+			"key": "PASSWORD",
+			"value": "admin",
+			"type": "string"
+		},
+		{
+			"key": "USER_ID",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "INGREDIENT_ID",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "RECIPE_ID",
+			"value": "",
+			"type": "string"
+		}
+	]
+}

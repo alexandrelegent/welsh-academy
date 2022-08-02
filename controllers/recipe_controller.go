@@ -33,7 +33,14 @@ func GetRecipes(ctx *gin.Context) {
 }
 
 func GetRecipe(ctx *gin.Context) {
+	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
 	recipe := utils.ContextGet[models.Recipe](ctx, constants.CtxUriBind)
+
+	if err := db.Preload("Ingredients").Where(&recipe).First(&recipe).Error; err != nil {
+		utils.ContextAbortWithError(ctx, err)
+		return
+	}
+
 	ctx.JSON(http.StatusOK, RecipeIntoResponse(*recipe))
 }
 

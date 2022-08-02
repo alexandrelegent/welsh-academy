@@ -49,14 +49,12 @@ func Authentication(db *gorm.DB) gin.HandlerFunc {
 			Password: utils.MultiphaseHash(constants.HashSalt+auth[1], constants.HashPass),
 		}
 
-		db = db.Where(&user).First(&user)
+		if err := db.Where(&user).First(&user).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				utils.ContextAbortWithMistake(ctx, http.StatusUnauthorized)
+				return
+			}
 
-		if errors.Is(db.Error, gorm.ErrRecordNotFound) {
-			utils.ContextAbortWithMistake(ctx, http.StatusUnauthorized)
-			return
-		}
-
-		if db.Error != nil {
 			utils.ContextAbortWithError(ctx, err)
 			return
 		}

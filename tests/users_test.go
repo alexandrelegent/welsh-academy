@@ -193,7 +193,7 @@ func TestNewUser(t *testing.T) {
 			request: views.NewUserRequest{
 				Username: "non_basic_user",
 				Password: Password,
-				Role:     constants.CheddarLover,
+				Role:     utils.Ref(constants.CheddarLover),
 			},
 			expected: models.User{
 				Username: "non_basic_user",
