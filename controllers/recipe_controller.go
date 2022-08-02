@@ -46,20 +46,14 @@ func NewRecipe(ctx *gin.Context) {
 	invalidIngredientDetail := views.MistakeDetail{
 		Error:       "INVALID_INGREDIENTS",
 		Description: "'ingredients' cannot be empty or invalid",
-		Field: func() *string {
-			field := "ingredients"
-			return &field
-		}(),
+		Field:       utils.Ref("ingredients"),
 	}
 
 	if request.Name == "" {
 		details = append(details, views.MistakeDetail{
 			Error:       "INVALID_NAME",
 			Description: "'name' cannot be empty or invalid",
-			Field: func() *string {
-				field := "name"
-				return &field
-			}(),
+			Field:       utils.Ref("name"),
 		})
 	}
 
@@ -127,10 +121,7 @@ func UpdateRecipe(ctx *gin.Context) {
 			utils.ContextAbortWithMistake(ctx, http.StatusBadRequest, views.MistakeDetail{
 				Error:       "INVALID_INGREDIENTS",
 				Description: "'ingredients' cannot be empty or invalid",
-				Field: func() *string {
-					field := "ingredients"
-					return &field
-				}(),
+				Field:       utils.Ref("ingredients"),
 			})
 
 			return

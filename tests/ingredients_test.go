@@ -214,11 +214,8 @@ func TestNewIngredient(t *testing.T) {
 			status:   http.StatusCreated,
 			username: CheddarLoverUser.Username,
 			request: views.NewIngredientRequest{
-				Name: "Guacamole",
-				IsGlutenFree: func() *bool {
-					isGlutenFree := true
-					return &isGlutenFree
-				}(),
+				Name:         "Guacamole",
+				IsGlutenFree: utils.Ref(true),
 			},
 			expected: models.Ingredient{
 				Name:         "Guacamole",
@@ -231,11 +228,8 @@ func TestNewIngredient(t *testing.T) {
 			status:   http.StatusCreated,
 			username: AdminUser.Username,
 			request: views.NewIngredientRequest{
-				Name: "Guacamole",
-				IsGlutenFree: func() *bool {
-					isGlutenFree := true
-					return &isGlutenFree
-				}(),
+				Name:         "Guacamole",
+				IsGlutenFree: utils.Ref(true),
 			},
 			expected: models.Ingredient{
 				Name:         "Guacamole",
@@ -283,10 +277,7 @@ func TestNewIngredient(t *testing.T) {
 			mistake: *views.New(http.StatusBadRequest, views.MistakeDetail{
 				Error:       "INVALID_NAME",
 				Description: "'name' cannot be empty or invalid",
-				Field: func() *string {
-					field := "name"
-					return &field
-				}(),
+				Field:       utils.Ref("name"),
 			}),
 		},
 	}

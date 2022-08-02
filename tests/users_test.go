@@ -235,10 +235,7 @@ func TestNewUser(t *testing.T) {
 			mistake: *views.New(http.StatusBadRequest, views.MistakeDetail{
 				Error:       "INVALID_USERNAME",
 				Description: "username should not be empty or invalid",
-				Field: func() *string {
-					field := "username"
-					return &field
-				}(),
+				Field:       utils.Ref("username"),
 			}),
 		},
 		{
@@ -252,10 +249,7 @@ func TestNewUser(t *testing.T) {
 			mistake: *views.New(http.StatusBadRequest, views.MistakeDetail{
 				Error:       "INVALID_PASSWORD",
 				Description: "password should not be empty or invalid",
-				Field: func() *string {
-					field := "password"
-					return &field
-				}(),
+				Field:       utils.Ref("password"),
 			}),
 		},
 		{
@@ -267,17 +261,11 @@ func TestNewUser(t *testing.T) {
 				views.MistakeDetail{
 					Error:       "INVALID_PASSWORD",
 					Description: "password should not be empty or invalid",
-					Field: func() *string {
-						field := "password"
-						return &field
-					}(),
+					Field:       utils.Ref("password"),
 				}, views.MistakeDetail{
 					Error:       "INVALID_USERNAME",
 					Description: "username should not be empty or invalid",
-					Field: func() *string {
-						field := "username"
-						return &field
-					}(),
+					Field:       utils.Ref("username"),
 				}),
 		},
 	}
@@ -343,10 +331,7 @@ func TestUpdateUser(t *testing.T) {
 			username: BasicUser.Username,
 			id:       BasicUser.ID,
 			request: views.UpdateUserRequest{
-				Password: func() *string {
-					password := "update"
-					return &password
-				}(),
+				Password: utils.Ref("update"),
 			},
 			expected: models.User{
 				Username: BasicUser.Username,
@@ -360,14 +345,8 @@ func TestUpdateUser(t *testing.T) {
 			username: AdminUser.Username,
 			id:       BasicUser.ID,
 			request: views.UpdateUserRequest{
-				Password: func() *string {
-					password := "update"
-					return &password
-				}(),
-				Role: func() *constants.Role {
-					role := constants.CheddarLover
-					return &role
-				}(),
+				Password: utils.Ref("update"),
+				Role:     utils.Ref(constants.CheddarLover),
 			},
 			expected: models.User{
 				Username: BasicUser.Username,
@@ -402,10 +381,7 @@ func TestUpdateUser(t *testing.T) {
 			username: CheddarLoverUser.Username,
 			id:       CheddarLoverUser.ID,
 			request: views.UpdateUserRequest{
-				Role: func() *constants.Role {
-					role := constants.Admin
-					return &role
-				}(),
+				Role: utils.Ref(constants.Admin),
 			},
 			mistake: *views.New(http.StatusForbidden),
 		},

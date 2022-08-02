@@ -11,6 +11,7 @@ func main() {
 	db := configurations.WelshDatabase()
 	defer configurations.CloseDatabase(db)
 	server := configurations.WelshServer(db)
+	// todo
 	tests.Seed(db)
 
 	if err := server.Run(); err != nil {

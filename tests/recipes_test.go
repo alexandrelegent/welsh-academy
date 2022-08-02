@@ -20,15 +20,12 @@ import (
 )
 
 var CheeseBurgerRecipe = models.Recipe{
-	ID:        uuid.NewString(),
-	CreatedAt: time.Now(),
-	UpdatedAt: time.Now(),
-	DeletedAt: gorm.DeletedAt{},
-	Name:      "Cheese Burger",
-	Description: func() *string {
-		description := "A burger with cheese"
-		return &description
-	}(),
+	ID:          uuid.NewString(),
+	CreatedAt:   time.Now(),
+	UpdatedAt:   time.Now(),
+	DeletedAt:   gorm.DeletedAt{},
+	Name:        "Cheese Burger",
+	Description: utils.Ref("A burger with cheese"),
 	Ingredients: []models.Ingredient{
 		CheddarIngredient, BreadBunIngredient,
 	},
@@ -36,15 +33,12 @@ var CheeseBurgerRecipe = models.Recipe{
 }
 
 var SteakFriesRecipe = models.Recipe{
-	ID:        uuid.NewString(),
-	CreatedAt: time.Now(),
-	UpdatedAt: time.Now(),
-	DeletedAt: gorm.DeletedAt{},
-	Name:      "Steak Fries",
-	Description: func() *string {
-		description := "Steak, fries, happiness"
-		return &description
-	}(),
+	ID:          uuid.NewString(),
+	CreatedAt:   time.Now(),
+	UpdatedAt:   time.Now(),
+	DeletedAt:   gorm.DeletedAt{},
+	Name:        "Steak Fries",
+	Description: utils.Ref("Steak, fries, happiness"),
 	Ingredients: []models.Ingredient{
 		SteakIngredient, FriesIngredient,
 	},
@@ -313,10 +307,7 @@ func TestNewRecipe(t *testing.T) {
 			mistake: *views.New(http.StatusBadRequest, views.MistakeDetail{
 				Error:       "INVALID_NAME",
 				Description: "'name' cannot be empty or invalid",
-				Field: func() *string {
-					field := "name"
-					return &field
-				}(),
+				Field:       utils.Ref("name"),
 			}),
 		},
 		{
@@ -330,10 +321,7 @@ func TestNewRecipe(t *testing.T) {
 			mistake: *views.New(http.StatusBadRequest, views.MistakeDetail{
 				Error:       "INVALID_INGREDIENTS",
 				Description: "'ingredients' cannot be empty or invalid",
-				Field: func() *string {
-					field := "ingredients"
-					return &field
-				}(),
+				Field:       utils.Ref("ingredients"),
 			}),
 		},
 		{
@@ -349,10 +337,7 @@ func TestNewRecipe(t *testing.T) {
 			mistake: *views.New(http.StatusBadRequest, views.MistakeDetail{
 				Error:       "INVALID_INGREDIENTS",
 				Description: "'ingredients' cannot be empty or invalid",
-				Field: func() *string {
-					field := "ingredients"
-					return &field
-				}(),
+				Field:       utils.Ref("ingredients"),
 			}),
 		},
 	}
@@ -418,20 +403,14 @@ func TestUpdateRecipe(t *testing.T) {
 			username: CheddarLoverUser.Username,
 			id:       SteakFriesRecipe.ID,
 			request: views.UpdateRecipeRequest{
-				Description: func() *string {
-					description := "update description"
-					return &description
-				}(),
+				Description: utils.Ref("update description"),
 			},
 			expected: models.Recipe{
-				ID:        SteakFriesRecipe.ID,
-				CreatedAt: SteakFriesRecipe.CreatedAt,
-				DeletedAt: SteakFriesRecipe.DeletedAt,
-				Name:      SteakFriesRecipe.Name,
-				Description: func() *string {
-					description := "update description"
-					return &description
-				}(),
+				ID:          SteakFriesRecipe.ID,
+				CreatedAt:   SteakFriesRecipe.CreatedAt,
+				DeletedAt:   SteakFriesRecipe.DeletedAt,
+				Name:        SteakFriesRecipe.Name,
+				Description: utils.Ref("update description"),
 				Ingredients: SteakFriesRecipe.Ingredients,
 				CreatedBy:   SteakFriesRecipe.CreatedBy,
 			},

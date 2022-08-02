@@ -5,9 +5,9 @@ import (
 )
 
 type NewUserRequest struct {
-	Username string         `json:"username"`
-	Password string         `json:"password"`
-	Role     constants.Role `json:"role"`
+	Username string          `json:"username"`
+	Password string          `json:"password"`
+	Role     *constants.Role `json:"role"`
 }
 
 type UpdateUserRequest struct {

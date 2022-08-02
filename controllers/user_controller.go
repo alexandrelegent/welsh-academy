@@ -27,10 +27,7 @@ func NewUser(ctx *gin.Context) {
 		details = append(details, views.MistakeDetail{
 			Error:       "INVALID_USERNAME",
 			Description: "username should not be empty or invalid",
-			Field: func() *string {
-				field := "username"
-				return &field
-			}(),
+			Field:       utils.Ref("username"),
 		})
 	}
 
@@ -38,20 +35,13 @@ func NewUser(ctx *gin.Context) {
 		details = append(details, views.MistakeDetail{
 			Error:       "INVALID_PASSWORD",
 			Description: "password should not be empty or invalid",
-			Field: func() *string {
-				field := "password"
-				return &field
-			}(),
+			Field:       utils.Ref("password"),
 		})
 	}
 
 	if len(details) != 0 {
 		utils.ContextAbortWithMistake(ctx, http.StatusBadRequest, details...)
 		return
-	}
-
-	if request.Role == "" {
-		request.Role = constants.Basic
 	}
 
 	user := models.User{
@@ -61,7 +51,7 @@ func NewUser(ctx *gin.Context) {
 		DeletedAt: gorm.DeletedAt{},
 		Username:  request.Username,
 		Password:  utils.MultiphaseHash(constants.HashSalt+request.Password, constants.HashPass),
-		Role:      request.Role,
+		Role:      utils.UnwrapOr(request.Role, constants.Basic),
 	}
 
 	if err := db.Create(&user).Error; err != nil {
@@ -128,9 +118,8 @@ func GetUserRecipes(ctx *gin.Context) {
 func GetUserStarredRecipes(ctx *gin.Context) {
 	user := utils.ContextGet[models.User](ctx, constants.CtxUriBind)
 	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
-	db = db.Preload("StarRecipes").Where(&user).First(&user)
 
-	if err := db.Error; err != nil {
+	if err := db.Preload("StarRecipes").Where(&user).First(&user).Error; err != nil {
 		utils.ContextAbortWithError(ctx, err)
 		return
 	}

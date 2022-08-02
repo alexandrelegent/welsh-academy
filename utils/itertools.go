@@ -2,7 +2,7 @@ package utils
 
 import "golang.org/x/exp/slices"
 
-func First[T any, P *T](slice []T, f func(T) bool) P {
+func First[T any](slice []T, f func(T) bool) *T {
 	if i := slices.IndexFunc(slice, f); i != -1 {
 		return &slice[i]
 	}

@@ -19,14 +19,12 @@ func UriBind[T any](ctx *gin.Context) {
 		return
 	}
 
-	db = db.Where(bind).First(&bind)
+	if err := db.Where(bind).First(&bind).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			utils.ContextAbortWithMistake(ctx, http.StatusNotFound)
+			return
+		}
 
-	if errors.Is(db.Error, gorm.ErrRecordNotFound) {
-		utils.ContextAbortWithMistake(ctx, http.StatusNotFound)
-		return
-	}
-
-	if db.Error != nil {
 		utils.ContextAbortWithError(ctx, db.Error)
 		return
 	}

@@ -45,18 +45,10 @@ func NewIngredient(ctx *gin.Context) {
 		utils.ContextAbortWithMistake(ctx, http.StatusBadRequest, views.MistakeDetail{
 			Error:       "INVALID_NAME",
 			Description: "'name' cannot be empty or invalid",
-			Field: func() *string {
-				field := "name"
-				return &field
-			}(),
+			Field:       utils.Ref("name"),
 		})
 
 		return
-	}
-
-	if request.IsGlutenFree == nil {
-		glutenFree := false
-		request.IsGlutenFree = &glutenFree
 	}
 
 	ingredient := models.Ingredient{
@@ -65,7 +57,7 @@ func NewIngredient(ctx *gin.Context) {
 		UpdatedAt:    time.Now(),
 		DeletedAt:    gorm.DeletedAt{},
 		Name:         request.Name,
-		IsGlutenFree: *request.IsGlutenFree,
+		IsGlutenFree: utils.UnwrapOr(request.IsGlutenFree, false),
 		CreatedBy:    user.ID,
 	}
 
