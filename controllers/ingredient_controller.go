@@ -33,7 +33,7 @@ func GetIngredients(ctx *gin.Context) {
 
 func GetIngredient(ctx *gin.Context) {
 	ingredient := utils.ContextGet[models.Ingredient](ctx, constants.CtxUriBind)
-	ctx.JSON(http.StatusOK, IngredientIntoResponse(ingredient))
+	ctx.JSON(http.StatusOK, IngredientIntoResponse(*ingredient))
 }
 
 func NewIngredient(ctx *gin.Context) {
@@ -74,7 +74,7 @@ func NewIngredient(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusCreated, IngredientIntoResponse(&ingredient))
+	ctx.JSON(http.StatusCreated, IngredientIntoResponse(ingredient))
 }
 
 func DeleteIngredient(ctx *gin.Context) {
@@ -89,7 +89,7 @@ func DeleteIngredient(ctx *gin.Context) {
 	ctx.Status(http.StatusNoContent)
 }
 
-func IngredientIntoResponse(ingredient *models.Ingredient) views.IngredientResponse {
+func IngredientIntoResponse(ingredient models.Ingredient) views.IngredientResponse {
 	return views.IngredientResponse{
 		ID:           ingredient.ID,
 		CreatedAt:    ingredient.CreatedAt,

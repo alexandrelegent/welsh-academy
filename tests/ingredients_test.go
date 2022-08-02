@@ -134,7 +134,7 @@ func TestGetIngredients(t *testing.T) {
 			assert.Equal(t, len(tc.expected), len(responses))
 
 			for _, expected := range tc.expected {
-				actual := utils.First(responses, func(ingredient *views.IngredientResponse) bool {
+				actual := utils.First(responses, func(ingredient views.IngredientResponse) bool {
 					return expected.ID == ingredient.ID
 				})
 

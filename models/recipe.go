@@ -1,9 +1,9 @@
 package models
 
 import (
+	"golang.org/x/exp/slices"
 	"time"
 
-	"gitlab.com/alegent/welsh-academy/utils"
 	"gorm.io/gorm"
 )
 
@@ -19,9 +19,9 @@ type Recipe struct {
 }
 
 func (self *Recipe) IsGlutenFree() bool {
-	ingredient := utils.First(self.Ingredients, func(ingredient *Ingredient) bool {
+	index := slices.IndexFunc(self.Ingredients, func(ingredient Ingredient) bool {
 		return !ingredient.IsGlutenFree
 	})
 
-	return ingredient == nil
+	return index == -1
 }

@@ -21,6 +21,7 @@
 * Ok, dependency cycle was so bad that I was forced to entirely restructured the project to a more classical MVC (before
   it was the same but classified by "resource", ex: a dir `User` with inside a `user.go`, `controller.go`, `request.go`
   and `response.go`)
+* Missing a proper validation framework
 
 ### Dependencies
 

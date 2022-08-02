@@ -98,9 +98,6 @@ func TestIsGlutenFree(t *testing.T) {
 	}
 }
 
-// todo do the actual tests
-// todo dont forget star and unstar
-
 func TestGetRecipes(t *testing.T) {
 	tcs := []struct {
 		name     string
@@ -135,7 +132,7 @@ func TestGetRecipes(t *testing.T) {
 		{
 			name: "should return a filtered list of recipes",
 			queries: map[string]string{
-				"s": "ched",
+				"s": "chee",
 			},
 			expected: []models.Recipe{
 				CheeseBurgerRecipe,
@@ -173,7 +170,7 @@ func TestGetRecipes(t *testing.T) {
 			assert.Equal(t, len(tc.expected), len(responses))
 
 			for _, expected := range tc.expected {
-				actual := utils.First(responses, func(recipe *views.RecipeResponse) bool {
+				actual := utils.First(responses, func(recipe views.RecipeResponse) bool {
 					return expected.ID == recipe.ID
 				})
 
@@ -374,6 +371,10 @@ func TestNewRecipe(t *testing.T) {
 			req, err := http.NewRequest(http.MethodPost, "/recipes", bytes.NewBuffer(body))
 			assert.NoError(t, err)
 
+			if tc.username != "" {
+				req.SetBasicAuth(tc.username, Password)
+			}
+
 			res := httptest.NewRecorder()
 			server.ServeHTTP(res, req)
 
@@ -387,7 +388,7 @@ func TestNewRecipe(t *testing.T) {
 				assertRecipeResponse(t, &tc.expected, &response)
 
 				var recipe models.Recipe
-				result := db.First(&recipe, response.ID)
+				result := db.Where(&models.Recipe{ID: response.ID}).First(&recipe)
 				assert.NoError(t, result.Error)
 				assertRecipe(t, &tc.expected, &recipe)
 				return
@@ -439,6 +440,7 @@ func TestUpdateRecipe(t *testing.T) {
 			name:     "should update ingredients",
 			status:   http.StatusOK,
 			username: AdminUser.Username,
+			id:       SteakFriesRecipe.ID,
 			request: views.UpdateRecipeRequest{
 				Ingredients: []string{
 					SteakIngredient.ID,
@@ -500,6 +502,10 @@ func TestUpdateRecipe(t *testing.T) {
 			req, err := http.NewRequest(http.MethodPut, endpoint, bytes.NewBuffer(body))
 			assert.NoError(t, err)
 
+			if tc.username != "" {
+				req.SetBasicAuth(tc.username, Password)
+			}
+
 			res := httptest.NewRecorder()
 			server.ServeHTTP(res, req)
 
@@ -513,7 +519,7 @@ func TestUpdateRecipe(t *testing.T) {
 				assertRecipeResponse(t, &tc.expected, &response)
 
 				var recipe models.Recipe
-				result := db.First(&recipe, response.ID)
+				result := db.Where(&models.Recipe{ID: response.ID}).First(&recipe)
 				assert.NoError(t, result.Error)
 				assertRecipe(t, &tc.expected, &recipe)
 				return
@@ -543,7 +549,7 @@ func TestDeleteRecipe(t *testing.T) {
 		},
 		{
 			name:     "should delete a recipe (admin)",
-			status:   http.StatusCreated,
+			status:   http.StatusNoContent,
 			username: AdminUser.Username,
 			id:       CheeseBurgerRecipe.ID,
 		},
@@ -587,6 +593,10 @@ func TestDeleteRecipe(t *testing.T) {
 			endpoint := fmt.Sprintf("/recipes/%s", tc.id)
 			req, err := http.NewRequest(http.MethodDelete, endpoint, nil)
 			assert.NoError(t, err)
+
+			if tc.username != "" {
+				req.SetBasicAuth(tc.username, Password)
+			}
 
 			res := httptest.NewRecorder()
 			server.ServeHTTP(res, req)
@@ -672,6 +682,10 @@ func TestStarRecipe(t *testing.T) {
 			req, err := http.NewRequest(http.MethodPut, endpoint, nil)
 			assert.NoError(t, err)
 
+			if tc.username != "" {
+				req.SetBasicAuth(tc.username, Password)
+			}
+
 			res := httptest.NewRecorder()
 			server.ServeHTTP(res, req)
 
@@ -680,10 +694,10 @@ func TestStarRecipe(t *testing.T) {
 
 			if tc.status == http.StatusNoContent {
 				var user models.User
-				db := db.Where(models.User{Username: tc.username}).First(&user)
+				db := db.Preload("StarRecipes").Where(models.User{Username: tc.username}).First(&user)
 				assert.NoError(t, db.Error)
 
-				recipe := utils.First(user.StarRecipes, func(recipe *models.Recipe) bool {
+				recipe := utils.First(user.StarRecipes, func(recipe models.Recipe) bool {
 					return recipe.ID == tc.id
 				})
 
@@ -759,6 +773,10 @@ func TestUnstarRecipe(t *testing.T) {
 			req, err := http.NewRequest(http.MethodDelete, endpoint, nil)
 			assert.NoError(t, err)
 
+			if tc.username != "" {
+				req.SetBasicAuth(tc.username, Password)
+			}
+
 			res := httptest.NewRecorder()
 			server.ServeHTTP(res, req)
 
@@ -770,7 +788,7 @@ func TestUnstarRecipe(t *testing.T) {
 				db := db.Where(models.User{Username: tc.username}).First(&user)
 				assert.NoError(t, db.Error)
 
-				recipe := utils.First(user.StarRecipes, func(recipe *models.Recipe) bool {
+				recipe := utils.First(user.StarRecipes, func(recipe models.Recipe) bool {
 					return recipe.ID == tc.id
 				})
 

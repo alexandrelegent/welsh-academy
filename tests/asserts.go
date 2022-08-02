@@ -14,7 +14,7 @@ func assertMistake(t *testing.T, expected, actual *views.Mistake) {
 	assert.Equal(t, len(expected.Details), len(actual.Details))
 
 	for _, ex := range expected.Details {
-		ac := utils.First(actual.Details, func(detail *views.MistakeDetail) bool {
+		ac := utils.First(actual.Details, func(detail views.MistakeDetail) bool {
 			return detail.Error == ex.Error
 		})
 

@@ -46,7 +46,7 @@ func Authentication(db *gorm.DB) gin.HandlerFunc {
 
 		user := models.User{
 			Username: auth[0],
-			Password: utils.MultipassHash(constants.HashSalt+auth[1], constants.HashPass),
+			Password: utils.MultiphaseHash(constants.HashSalt+auth[1], constants.HashPass),
 		}
 
 		db = db.Where(&user).First(&user)

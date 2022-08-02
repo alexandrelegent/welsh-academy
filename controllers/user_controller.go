@@ -60,7 +60,7 @@ func NewUser(ctx *gin.Context) {
 		UpdatedAt: time.Now(),
 		DeletedAt: gorm.DeletedAt{},
 		Username:  request.Username,
-		Password:  utils.MultipassHash(constants.HashSalt+request.Password, constants.HashPass),
+		Password:  utils.MultiphaseHash(constants.HashSalt+request.Password, constants.HashPass),
 		Role:      request.Role,
 	}
 
@@ -79,7 +79,7 @@ func UpdateUser(ctx *gin.Context) {
 	request := utils.ContextGet[views.UpdateUserRequest](ctx, constants.CtxRequestBind)
 
 	if request.Password != nil {
-		user.Password = utils.MultipassHash(constants.HashSalt+*request.Password, constants.HashPass)
+		user.Password = utils.MultiphaseHash(constants.HashSalt+*request.Password, constants.HashPass)
 	}
 
 	if request.Role != nil {
@@ -109,6 +109,33 @@ func DeleteUser(ctx *gin.Context) {
 	}
 
 	ctx.Status(http.StatusNoContent)
+}
+
+func GetUserRecipes(ctx *gin.Context) {
+	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
+	user := utils.ContextGet[models.User](ctx, constants.CtxUriBind)
+
+	var recipes []models.Recipe
+
+	if err := db.Where(models.Recipe{CreatedBy: user.ID}).Find(&recipes).Error; err != nil {
+		utils.ContextAbortWithError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, utils.Map(recipes, RecipeIntoResponse))
+}
+
+func GetUserStarredRecipes(ctx *gin.Context) {
+	user := utils.ContextGet[models.User](ctx, constants.CtxUriBind)
+	db := *utils.ContextGet[*gorm.DB](ctx, constants.CtxDb)
+	db = db.Preload("StarRecipes").Where(&user).First(&user)
+
+	if err := db.Error; err != nil {
+		utils.ContextAbortWithError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, utils.Map(user.StarRecipes, RecipeIntoResponse))
 }
 
 func UserIntoResponse(user *models.User) views.UserResponse {

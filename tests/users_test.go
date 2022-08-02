@@ -549,26 +549,23 @@ func TestGetUserRecipes(t *testing.T) {
 	tcs := []struct {
 		name     string
 		status   int
-		username string
 		id       string
 		expected []models.Recipe
 		mistake  views.Mistake
 	}{
 		{
-			name:     "should retrieve cheddar lover recipes",
-			status:   http.StatusOK,
-			username: BasicUser.Username,
-			id:       CheddarLoverUser.ID,
+			name:   "should retrieve cheddar lover recipes",
+			status: http.StatusOK,
+			id:     CheddarLoverUser.ID,
 			expected: []models.Recipe{
 				SteakFriesRecipe, CheeseBurgerRecipe,
 			},
 		},
 		{
-			name:     "should have a not found mistake",
-			status:   http.StatusNotFound,
-			username: AdminUser.Username,
-			id:       uuid.NewString(),
-			mistake:  *views.New(http.StatusNotFound),
+			name:    "should have a not found mistake",
+			status:  http.StatusNotFound,
+			id:      uuid.NewString(),
+			mistake: *views.New(http.StatusNotFound),
 		},
 	}
 
@@ -584,10 +581,6 @@ func TestGetUserRecipes(t *testing.T) {
 			req, err := http.NewRequest(http.MethodGet, endpoint, nil)
 			assert.NoError(t, err)
 
-			if tc.username != "" {
-				req.SetBasicAuth(tc.username, Password)
-			}
-
 			res := httptest.NewRecorder()
 			server.ServeHTTP(res, req)
 
@@ -601,7 +594,7 @@ func TestGetUserRecipes(t *testing.T) {
 				assert.Equal(t, len(tc.expected), len(responses))
 
 				for _, expected := range tc.expected {
-					response := utils.First(responses, func(recipe *views.RecipeResponse) bool {
+					response := utils.First(responses, func(recipe views.RecipeResponse) bool {
 						return expected.ID == recipe.ID
 					})
 
@@ -627,26 +620,23 @@ func TestGetUserStarRecipes(t *testing.T) {
 	tcs := []struct {
 		name     string
 		status   int
-		username string
 		id       string
 		expected []models.Recipe
 		mistake  views.Mistake
 	}{
 		{
-			name:     "should retrieve cheddar lover recipes",
-			status:   http.StatusOK,
-			username: CheddarLoverUser.Username,
-			id:       BasicUser.ID,
+			name:   "should retrieve cheddar lover recipes",
+			status: http.StatusOK,
+			id:     BasicUser.ID,
 			expected: []models.Recipe{
 				CheeseBurgerRecipe,
 			},
 		},
 		{
-			name:     "should have a not found mistake",
-			status:   http.StatusNotFound,
-			username: AdminUser.Username,
-			id:       uuid.NewString(),
-			mistake:  *views.New(http.StatusNotFound),
+			name:    "should have a not found mistake",
+			status:  http.StatusNotFound,
+			id:      uuid.NewString(),
+			mistake: *views.New(http.StatusNotFound),
 		},
 	}
 
@@ -662,10 +652,6 @@ func TestGetUserStarRecipes(t *testing.T) {
 			req, err := http.NewRequest(http.MethodGet, endpoint, nil)
 			assert.NoError(t, err)
 
-			if tc.username != "" {
-				req.SetBasicAuth(tc.username, Password)
-			}
-
 			res := httptest.NewRecorder()
 			server.ServeHTTP(res, req)
 
@@ -679,7 +665,7 @@ func TestGetUserStarRecipes(t *testing.T) {
 				assert.Equal(t, len(tc.expected), len(responses))
 
 				for _, expected := range tc.expected {
-					response := utils.First(responses, func(recipe *views.RecipeResponse) bool {
+					response := utils.First(responses, func(recipe views.RecipeResponse) bool {
 						return expected.ID == recipe.ID
 					})
 

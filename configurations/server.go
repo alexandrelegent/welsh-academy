@@ -60,6 +60,18 @@ func WelshServer(db *gorm.DB) *gin.Engine {
 			middlewares.Role(true, constants.Admin),
 			controllers.DeleteUser,
 		)
+
+		group.GET(
+			"/users/:id/recipes",
+			middlewares.UriBind[models.User],
+			controllers.GetUserRecipes,
+		)
+
+		group.GET(
+			"/users/:id/starred",
+			middlewares.UriBind[models.User],
+			controllers.GetUserStarredRecipes,
+		)
 	}
 
 	{
@@ -118,11 +130,11 @@ func WelshServer(db *gorm.DB) *gin.Engine {
 			middlewares.Authentication(db),
 			middlewares.Role(false, constants.CheddarLover, constants.Admin),
 			middlewares.UriBind[models.Recipe],
-			middlewares.RequestBind[views.NewRecipeRequest],
+			middlewares.RequestBind[views.UpdateRecipeRequest],
 			controllers.UpdateRecipe,
 		)
 		group.DELETE(
-			"/recipes/:id/",
+			"/recipes/:id",
 			middlewares.Authentication(db),
 			middlewares.Role(false, constants.CheddarLover, constants.Admin),
 			middlewares.UriBind[models.Recipe],
